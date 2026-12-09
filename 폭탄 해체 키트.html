@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>폭탄 해체 키트</title>
+<meta name="claude:search" content="BOMBANANA에서 영감을 받은 폭탄 해체 파티 게임 도구. 입막이, 귀막이, 눈가림이 역할로 친구들과 함께 하며 절차적으로 생성되는 폭탄과 메뉴얼을 사용한다. 갈색 배경의 회색 폭탄 패널, 모래색 메뉴얼, 남색 인벤토리로 구성된 2D 화면이다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1c1c24;--fg:#f2f2f2;--card:#2c2c3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:"Gamja Flower","Malgun Gothic",sans-serif;overflow:hidden;user-select:none}
+#wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1168px;height:700px;flex:none;transform-origin:center center;background:#393868;overflow:hidden}
+#stage>*{position:absolute}
+.brown{left:0;top:0;width:786px;height:510px;background:#744b36}
+.gray{left:58px;top:44px;width:688px;height:424px;border:4px solid #888;border-radius:50px;background:#c4c4c4;box-sizing:border-box}
+.inv{left:0;top:512px;width:786px;height:188px;background:#393868;border-top:3px solid #262650}
+.slot{position:absolute;top:33px;width:200px;height:123px;border:3px dashed #5a5a98;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot.sel{border:3px solid #ffd54a;background:#46468a}
+.paper{width:188px;height:111px;background:#efe3b0;border:4px solid #a89f6c;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:44px;color:#6e6a48;text-align:center;line-height:1.1}
+#bomb{left:0;top:0;width:786px;height:510px}
+#bomb>*{position:absolute}
+.track{top:190px;width:25px;height:223px;background:#ccc;border:3px solid #999;box-sizing:border-box;border-radius:3px;cursor:pointer}
+.track:after{content:"";position:absolute;left:11px;right:11px;top:0;bottom:0;background:#aaa}
+.handle{width:31px;height:16px;background:rgba(209,26,42,.6);border:3px solid #8b0d18;box-sizing:border-box;pointer-events:none;transition:top .12s;z-index:2}
+.nn{width:25px;text-align:center;font-size:13px;line-height:16px;color:#222;pointer-events:none;z-index:1;font-family:sans-serif}
+.led{width:14px;height:14px;border-radius:50%;border:2px solid #333;box-sizing:border-box}
+.dn{width:24px;height:24px;border-radius:50%;background:#eee;border:2px solid #777;box-sizing:border-box;text-align:center;font:bold 15px/20px sans-serif;color:#333;cursor:pointer;z-index:2}
+.dn.on{background:#e21f2b;color:#fff;border-color:#b01018}
+.lbl{font-size:16px;color:#555;pointer-events:none}
+.ring{left:330px;top:50px;width:146px;height:146px;border-radius:50%;border:4px solid #999;box-sizing:border-box;background:#d4d4d4}
+.knob{left:363px;top:83px;width:80px;height:80px;border-radius:50%;background:#e21f2b;border:4px solid #b01018;box-sizing:border-box;pointer-events:none;transition:transform .2s}
+.knob:after{content:"";position:absolute;left:32px;top:3px;width:8px;height:32px;background:#fff;border-radius:3px}
+.btn{background:#444;color:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;border:2px solid #222;box-sizing:border-box}
+.btn:active{background:#777}
+.clock{left:480px;top:96px;width:214px;height:67px;background:#000;color:#2dd45a;font:bold 56px/67px monospace;text-align:center;border:3px solid #222;box-sizing:border-box;letter-spacing:2px}
+.kp{left:342px;top:202px;width:120px;height:200px;background:#1a1a1a;border:3px solid #000;box-sizing:border-box}
+.kd{position:absolute;left:11px;top:8px;width:94px;height:40px;background:#000;border:2px solid #333;color:#2dd45a;font:bold 30px/36px monospace;text-align:center}
+.key{position:absolute;width:29px;height:26px;border:2px solid #444;color:#999;font-size:18px;text-align:center;line-height:22px;cursor:pointer;box-sizing:border-box}
+.key:active{background:#555}
+.glass{left:499px;top:176px;width:177px;height:243px;border:4px solid #999;box-sizing:border-box;background:#d9d9d9}
+.cover{left:503px;top:180px;width:169px;height:235px;background:rgba(255,255,255,.35);border:1px solid #fff;box-sizing:border-box}
+.screw{width:26px;height:26px;border-radius:50%;background:#bbb;border:3px solid #777;box-sizing:border-box;cursor:pointer;text-align:center;line-height:18px;color:#666;font-size:22px}
+.wire{left:486px;width:204px;height:26px;border:3px solid #111;box-sizing:border-box;cursor:pointer;border-radius:3px}
+.wire.cut{background:transparent!important;border:3px dashed #555;opacity:.5;pointer-events:none}
+#man{left:788px;top:0;width:380px;height:700px;background:#efe3b0;color:#6a6544;box-sizing:border-box;padding:18px 20px;font-size:21px;line-height:1.35;overflow:hidden}
+#man h2{margin:0 0 8px;font-size:44px;font-weight:normal;color:#8d8765}
+#man table{border-collapse:collapse;margin:6px 0}
+#man td,#man th{border:2px solid #a89f6c;padding:2px 9px;font-weight:normal;text-align:center}
+.arr{position:absolute;bottom:14px;font-size:46px;cursor:pointer;color:#8d8765}
+.sw{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #444;vertical-align:-3px}
+#toast{left:150px;top:6px;width:490px;text-align:center;font-size:24px;color:#fff;text-shadow:0 0 4px #000;pointer-events:none;z-index:4}
+#stage.mouth .brown,#stage.mouth .inv,#stage.mouth #bomb,#stage.mouth #inv,#stage.mouth .gray{display:none}
+#stage.mouth #man{left:0;width:1168px;font-size:30px;padding:30px 80px}
+#stage.mouth #man h2{font-size:60px}
+#stage.eye #man,#stage.ear #man{background:#2a2a44;color:#2a2a44}
+#stage.eye #man *,#stage.ear #man *{display:none}
+#stage.ear #bomb,#stage.ear .inv{pointer-events:none}
+#stage.eye #bomb{filter:grayscale(1) contrast(1.3) brightness(1.1)}
+#roles{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:5;display:none;gap:6px}
+#roles button{font:inherit;font-size:18px;padding:6px 12px;border:2px solid #ffd54a;border-radius:8px;background:rgba(20,20,30,.85);color:#ffd54a;cursor:pointer}
+#roles button.on{background:#ffd54a;color:#222}
+#ov{position:fixed;inset:0;background:rgba(10,10,20,.985);display:none;align-items:center;justify-content:center;z-index:9;text-align:center;padding:20px}
+#ov.on{display:flex}
+.card{max-height:94vh;overflow:auto;background:var(--card);padding:22px 26px;border-radius:12px;max-width:460px;width:100%;text-align:left;font-size:20px}
+.card h1{margin:0 0 10px;font-size:32px}
+.card label{display:block;margin:10px 0 3px;font-size:18px;opacity:.85}
+.card input,.card select{width:100%;font:inherit;padding:6px;border-radius:6px;border:1px solid #666;background:#15151f;color:#fff;box-sizing:border-box}
+.go{margin-top:16px;width:100%;padding:10px;font:inherit;font-size:24px;border:0;border-radius:8px;background:#e21f2b;color:#fff;cursor:pointer}
+#bl{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+#bl i{position:absolute;left:50%;top:50%;display:block}
+#bl .fl{left:0;top:0;width:100%;height:100%;background:#fff;animation:fl 1.2s ease-out forwards}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#bl .fb{width:80vmax;height:80vmax;margin:-40vmax 0 0 -40vmax;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe27a 18%,#ff8a1f 40%,#e02020 62%,rgba(60,10,0,.9) 80%,transparent 100%);transform:scale(0);animation:fb 1.7s ease-out forwards}
+@keyframes fb{0%{transform:scale(0);opacity:1}35%{transform:scale(.8);opacity:1}100%{transform:scale(1.3);opacity:0}}
+#bl .sw1,#bl .sw2{width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;border:6px solid rgba(255,255,255,.8);transform:scale(0);animation:sw 1.3s ease-out forwards}
+#bl .sw2{animation-delay:.25s}
+@keyframes sw{0%{transform:scale(0);opacity:1}100%{transform:scale(1.6);opacity:0}}
+#bl .pt{border-radius:50%;background:#ffb23a;width:var(--s);height:var(--s);box-shadow:0 0 12px #ff6a00;animation:pt var(--t) ease-out forwards}
+@keyframes pt{to{transform:translate(var(--x),var(--y));opacity:0}}
+#stage.shake{animation:shake .12s infinite}
+@keyframes shake{0%{translate:0 0}25%{translate:-14px 8px}50%{translate:10px -12px}75%{translate:-8px -6px}100%{translate:12px 10px}}
+#rq{display:none}
+body.net #rq{display:block}
+body.net #roles button[data-r],body.net #pz{display:none}
+#chat{position:fixed;right:8px;top:56px;width:min(300px,42vw);max-height:64vh;display:none;flex-direction:column;background:rgba(15,15,25,.9);border:2px solid #555;border-radius:8px;z-index:6;font-size:15px;color:#eee}
+body.net #chat{display:flex}
+#ch{padding:5px 8px;border-bottom:1px solid #444;font-weight:bold}
+#cl{overflow:auto;padding:6px;min-height:70px;max-height:34vh;word-break:break-all}
+#cb{padding:6px;border-top:1px solid #444;display:flex;flex-wrap:wrap;gap:4px}
+#cb button{font-size:20px;padding:2px 6px;cursor:pointer}
+#cb input{flex:1;min-width:0;font:inherit;padding:4px}
+#pop{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:7;background:#222;color:#fff;border:2px solid #ffd54a;border-radius:8px;padding:8px 12px;display:none;font-size:18px}
+#pop button{font:inherit;margin:0 3px;padding:3px 10px;cursor:pointer}
+body.net #stage.mouth #man{padding-right:330px}
+#spr{display:none;border:4px dashed #ffd54a;border-radius:50%;pointer-events:none;z-index:3;box-sizing:border-box}
+#stage.ear #spr{display:block}
+.mod{transform-origin:0 0}
+.mod>*{position:absolute}
+.tgb{width:38px;height:80px;background:#333;border:3px solid #111;box-sizing:border-box;border-radius:6px;cursor:pointer}
+.tgb>i{position:absolute;left:4px;width:24px;height:30px;background:#e8e8e8;border-radius:4px;border:2px solid #888;box-sizing:border-box;transition:top .1s}
+.bbtn{width:110px;height:110px;border-radius:50%;border:6px solid rgba(0,0,0,.4);box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;color:#222;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#next{position:fixed;right:12px;bottom:12px;z-index:5;padding:8px 16px;font:inherit;font-size:20px;border:0;border-radius:8px;background:#ffd54a;color:#222;cursor:pointer;display:none}
+</style></head><body>
+<div id="wrap"><div id="stage" class="eye">
+<div class="brown"></div><div class="gray"></div>
+<div id="bomb"></div>
+<div class="inv"></div><div id="inv" style="left:0;top:512px;width:786px;height:188px"></div>
+<div id="man"></div><div id="toast"></div>
+</div></div>
+<div id="roles"><button data-r=mouth>입막이</button><button data-r=ear>귀막이</button><button data-r=eye>눈가림이</button><button id=pz>⏸</button><button id=rq>🙋 역할 요청</button></div><div id=chat><div id=ch>💬 채팅 · <span id=cr></span></div><div id=cl></div><div id=cb></div></div><div id=pop></div><button id="next"></button>
+<div id="ov"></div>
+<script>
+const $=s=>document.querySelector(s);
+function rng(sd){let h=1779033703^sd.length;for(let i=0;i<sd.length;i++){h=Math.imul(h^sd.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const COL=[['빨강','#e02020'],['파랑','#2a63e0'],['초록','#22a047'],['노랑','#e6c81e'],['흰색','#f4f4f4']];
+const NAME={keypad:'숫자 키패드',dial:'빨간 다이얼',wires:'유리 덮개 아래의 선'};
+let B,st,cfg,role,over=true,mp=0,end=0,tm,steps,si;
+function gen(seed){
+ const R=rng(seed),ri=n=>Math.floor(R()*n),sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+ const b={};b.n=3+ri(3);b.wires=sh([0,1,2,3,4]).slice(0,b.n);b.prio=sh([0,1,2,3,4]);
+ const first=0;b.sn='ABCDEFGHJK'[ri(10)]+ri(10);b.prio2=sh([0,1,2,3,4]);const pl=(+b.sn[1])%2?b.prio:b.prio2;b.wt=b.wires.indexOf(pl.find(c=>b.wires.includes(c)));
+ b.sl0=[ri(5),ri(5),ri(5)];b.slt=b.sl0.map(s=>(s+1+ri(4))%5);
+ b.note=1+ri(5);b.dtab=sh([1,2,3,4,5,6,7,8]).slice(0,5);b.dial0=1+ri(8);
+ b.code=''+(1000+ri(9000));b.chain=sh(['keypad','dial','wires']);b.opt=['sw','bt','pd'][ri(3)];b.src=ri(2)?'sig':'prn';b.sig=[0,1,2,3].map(()=>ri(4));b.cmap=sh([1,2,3,4,5,6,7,8,9]).slice(0,4);if(b.src==='sig')b.code=b.sig.map(c=>b.cmap[c]).join('');b.lamp=ri(4);b.pord=[0,1,2,3].map(()=>sh([0,1,2,3]));b.pl=sh([0,1,2,3]);b.tg0=[0,1,2,3].map(()=>ri(2));b.tgt=[0,1,2,3].map(()=>ri(2));if(b.tgt.join()===b.tg0.join())b.tgt[0]=1-b.tgt[0];b.bc=ri(5);b.btab=sh([0,1,2,3,1]);b.bcnt=b.btab[b.bc];b.pos=sh([0,1,2,3,4,5]);b.need=['sliders','keypad','dial','wires',({sw:'switch',bt:'button',pd:'pads'})[b.opt]];return b}
+function init(){st={sl:B.sl0.slice(),dial:B.dial0,typed:'',solved:{},inv:[{t:'d'}],screws:[1,1],cut:[],sel:0,printed:0,done:0,tg:B.tg0.slice(),bn:0,pp:0};if(B.opt==='bt'&&B.bcnt===0)st.solved.button=1}
+function pre(m){const i=B.chain.indexOf(m);return i>0&&!st.solved[B.chain[i-1]]}
+function say(t){$('#toast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#toast').textContent='',2200)}
+function blast(cb){const b=document.createElement('div');b.id='bl';let h='<i class=fl></i><i class=fb></i><i class=sw1></i><i class=sw2></i>';for(let i=0;i<48;i++){const a=Math.random()*6.283,d=250+Math.random()*600;h+=`<i class=pt style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;--s:${6+Math.random()*16}px;--t:${.7+Math.random()*.9}s"></i>`}b.innerHTML=h;document.body.appendChild(b);$('#stage').classList.add('shake');setTimeout(()=>{b.remove();$('#stage').classList.remove('shake');cb()},1900)}
+function blastOv(h){blast(()=>ov(h))}
+function boom(why,force){if(over)return;if(cfg.practice&&!force){end-=30000;say('실수! -30초: '+why);return}over=true;clearInterval(tm);send('boom');blastOv(`<div class=card style="text-align:center"><h1 style="color:#ff5252">💥 폭발!</h1><p>${why}</p><button class=go onclick="nextRound()">새 폭탄으로 다시</button><button class=go style="background:#555" onclick="setup()">설정으로</button></div>`)}
+function win(){over=true;clearInterval(tm);send('win');ov(`<div class=card style="text-align:center"><h1 style="color:#6be08a">✔ 해체 성공!</h1><p>남은 시간 ${fmt(Math.max(0,end-Date.now()))}</p><button class=go onclick="nextRound()">새 폭탄으로 다시</button><button class=go style="background:#555" onclick="setup()">설정으로</button></div>`)}
+function ov(h){$('#ov').innerHTML=h;$('#ov').classList.add('on')}
+function fmt(ms){const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function can(){return role==='eye'&&!over}
+function check(){if(B.need.every(k=>st.solved[k]))win()}
+function addItem(it){st.inv.push(it)}
+const MODS=['sliders','printer','keypad','dial','wires','opt'];const SL=[[66,118],[290,118],[514,118],[66,290],[290,290],[514,290]];
+function mod(n,w,h,sc,inner){const s=SL[B.pos[MODS.indexOf(n)]];return `<div class=mod style="left:${s[0]+(214-w*sc)/2}px;top:${s[1]+(166-h*sc)/2}px;transform:scale(${sc})">${inner}</div>`}
+function render(){
+ let h=`<div class=lbl style='left:76px;top:70px;font-size:22px;color:#444;font-weight:bold'>S/N ${B.sn}</div><div class=clock id=clk style="left:292px;top:58px;width:210px;height:50px;font-size:42px;line-height:50px">${fmt(over&&!end?cfg.min*60000:Math.max(0,end-Date.now()))}</div>`,s='';
+ [0,1,2].forEach(i=>{const x=i*44,ok=st.sl[i]===B.slt[i];s+=`<div class=led style="left:${x+5}px;top:2px;background:${ok?'#2dd45a':'#555'}"></div><div class=track style="left:${x}px;top:22px" data-sl=${i}></div>`;for(let k=0;k<5;k++)s+=`<div class=nn style="left:${x}px;top:${24+k*50}px">${k+1}</div>`;s+=`<div class=handle style="left:${x-3}px;top:${24+st.sl[i]*50}px"></div>`});
+ h+=mod('sliders',150,246,.66,s);
+ h+=B.src==='sig'?mod('printer',170,120,1,sigHtml()):mod('printer',170,120,1,`<div style="left:20px;top:22px;width:130px;height:12px;background:#222;border-radius:3px"></div><div class=btn style="left:0;top:50px;width:170px;height:46px;font-size:22px" data-act=print>🖨 PRINT</div><div class=lbl style="left:0;top:102px;width:170px;text-align:center">출력기</div>`);
+ s=`<div class=kp style="left:0;top:0"><div class=kd>${st.typed.padEnd(4,'·')}</div>`;['1','2','3','4','5','6','7','8','9','*','0','←'].forEach((k,i)=>{s+=`<div class=key data-k="${k}" style="left:${16+(i%3)*31}px;top:${62+Math.floor(i/3)*28}px">${k}</div>`});
+ h+=mod('keypad',120,200,.8,s+'</div>');
+ s=`<div class=ring style="left:0;top:0"></div>`;for(let k=1;k<=8;k++){const a=(k-1)*45*Math.PI/180;s+=`<div class="dn ${st.dial===k?'on':''}" data-dn=${k} style="left:${73+Math.sin(a)*60-12}px;top:${73-Math.cos(a)*60-12}px">${k}</div>`}
+ s+=`<div class=knob style="left:33px;top:33px;transform:rotate(${(st.dial-1)*45}deg)"></div><div class=btn style="left:47px;top:152px;width:52px;height:30px" data-act=set>확정</div>`;
+ h+=mod('dial',146,182,.9,s);
+ const n=B.n,open=!st.screws[0]&&!st.screws[1];s=`<div class=glass style="left:13px;top:0"></div>`;
+ B.wires.forEach((c,i)=>{s+=`<div class="wire ${st.cut.includes(i)?'cut':''}" data-w=${i} style="left:0;top:${29+i*(168/(n-1))}px;background:${open?COL[c][1]:'#202020'}"></div>`});
+ if(!open)s+=`<div class=cover style="left:17px;top:4px"></div>`;
+ st.screws.forEach((v,i)=>{if(v)s+=`<div class=screw data-s=${i} style="left:${i?154:26}px;top:10px">+</div>`});
+ h+=mod('wires',204,243,.66,s);
+ if(B.opt==='sw'){s='';for(let i=0;i<4;i++)s+=`<div class=tgb style="left:${i*46}px;top:0" data-tg=${i}><i style="top:${st.tg[i]?6:42}px"></i></div><div class=lbl style="left:${i*46}px;top:88px;width:38px;text-align:center;font-size:18px">${'ABCD'[i]}</div>`;h+=mod('opt',180,110,1,s)}
+ else if(B.opt==='pd'){s=`<div class=led style='left:84px;top:0;width:24px;height:24px;background:${COL[B.lamp][1]}'></div>`;B.pl.forEach((c,i)=>{s+=`<div class=bbtn data-pd=${c} style='left:${(i%2)*86+10}px;top:${32+Math.floor(i/2)*66}px;width:60px;height:60px;background:${COL[c][1]}'></div>`});h+=mod('opt',194,160,1,s)}else h+=mod('opt',194,140,1,`<div class=bbtn data-bt=1 style="left:42px;top:0;background:${COL[B.bc][1]}">PUSH</div><div class=lbl style="left:0;top:118px;width:194px;text-align:center;font-size:18px">${st.bn}회</div>`);
+ $('#bomb').innerHTML=h;
+ let v='';for(let i=0;i<3;i++){const it=st.inv[i];let c='';if(it)c=it.t==='d'?`<svg width=150 height=100 viewBox="0 0 150 100"><line x1=15 y1=15 x2=75 y2=60 stroke=#bbb stroke-width=5 /><line x1=70 y1=55 x2=125 y2=88 stroke=#ff8a1f stroke-width=22 stroke-linecap=round /></svg>`:`<div class=paper>${it.v}</div>`;v+=`<div class="slot ${st.sel===i&&it&&it.t==='d'?'sel':''}" style="left:${40+i*230}px" data-i=${i}>${c}</div>`}
+ $('#inv').innerHTML=v;
+ if(role==='eye'){spot(sp.x,sp.y);send('st',{st,sp})}else ring()
+}
+function oldRender(){
+ let h='';
+ 
+ [113,157,200].forEach((x,i)=>{const ok=st.sl[i]===B.slt[i];h+=`<div class=led style="left:${x+5}px;top:168px;background:${ok?'#2dd45a':'#555'}"></div><div class=track style="left:${x}px" data-sl=${i}></div>`;for(let k=0;k<5;k++)h+=`<div class=nn style="left:${x}px;top:${192+k*50}px">${k+1}</div>`;h+=`<div class=handle style="left:${x-3}px;top:${192+st.sl[i]*50}px"></div>`});
+ h+=`<div class="btn" style="left:96px;top:70px;width:170px;height:46px;font-size:22px" data-act=print>🖨 PRINT</div>`;
+ h+=`<div class=ring></div>`;h+=`<div class=lbl style="left:274px;top:84px;width:52px;text-align:center;font-size:13px">번호를<br>터치</div>`;
+ for(let k=1;k<=8;k++){const a=(k-1)*45*Math.PI/180;h+=`<div class="dn ${st.dial===k?'on':''}" data-dn=${k} style="left:${403+Math.sin(a)*60-12}px;top:${123-Math.cos(a)*60-12}px">${k}</div>`}
+ h+=`<div class=knob style="transform:rotate(${(st.dial-1)*45}deg)"></div>`;
+ h+=`<div class=btn style="left:272px;top:122px;width:52px;height:30px" data-act=set>확정</div>`;
+ h+=`<div class=clock id=clk>${fmt(over&&!end?cfg.min*60000:Math.max(0,end-Date.now()))}</div>`;
+ h+=`<div class=kp><div class=kd>${st.typed.padEnd(4,'·')}</div>`;
+ ['1','2','3','4','5','6','7','8','9','*','0','←'].forEach((k,i)=>{h+=`<div class=key data-k="${k}" style="left:${16+(i%3)*31}px;top:${62+Math.floor(i/3)*28}px">${k}</div>`});
+ h+=`</div><div class=glass></div>`;
+ const n=B.n,gap=(405-205-30)/Math.max(1,n-1);
+ B.wires.forEach((c,i)=>{const open=!st.screws[0]&&!st.screws[1];h+=`<div class="wire ${st.cut.includes(i)?'cut':''}" data-w=${i} style="top:${n==3?[205,294,373][i]-0:205+i*gap}px;background:${open?COL[c][1]:'#202020'}"></div>`});
+ if(st.screws[0]||st.screws[1])h+=`<div class=cover></div>`;
+ st.screws.forEach((s,i)=>{if(s)h+=`<div class=screw data-s=${i} style="left:${i?640:512}px;top:186px">+</div>`});
+ $('#bomb').innerHTML=h;
+ let v='';
+ for(let i=0;i<3;i++){const it=st.inv[i];let c='';if(it)c=it.t==='d'?`<svg width=150 height=100 viewBox="0 0 150 100"><line x1=15 y1=15 x2=75 y2=60 stroke=#bbb stroke-width=5 /><line x1=70 y1=55 x2=125 y2=88 stroke=#ff8a1f stroke-width=22 stroke-linecap=round /></svg>`:`<div class=paper>${it.v}</div>`;
+  v+=`<div class="slot ${st.sel===i&&it&&it.t==='d'?'sel':''}" style="left:${40+i*230}px" data-i=${i}>${c}</div>`}
+ $('#inv').innerHTML=v;
+ if(role==='eye')spot(sp.x,sp.y)
+}
+const net={on:0,r:null,map:{},hp:'',host:0,nm:'',opt:null},EM=['✋','👆','👇','👈','👉','👍','👎','✅','❌','🔁','❓','⏩','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','0️⃣'];
+let clog=[];
+const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function me(){const p=net.r&&net.r.peers().find(p=>p.sameTab);return p?p.peer:''}
+function hostCalc(){const ps=net.r.peers().filter(p=>p.kind==='viewer'&&p.presence.host).map(p=>p.peer).sort();net.hp=ps[0]||'';net.host=net.hp!==''&&net.hp===me()}
+function isH(m){hostCalc();return m.peer===net.hp}
+function pop(h){const e=$('#pop');e.innerHTML=h||'';e.style.display=h?'block':'none'}
+function onlineMenu(){net.opt={min:+$('#mn').value,r:+$('#rr').value,practice:$('#pr').value==='1'};ov(`<div class=card><h1>🌐 온라인 방</h1><label>닉네임</label><input id=nn maxlength=12 value='플레이어'><label>방 코드 (같은 코드끼리 연결)</label><input id=rc maxlength=12 value='${Math.random().toString(36).slice(2,6)}'><button class=go onclick='joinRoom(1)'>방 만들기 (방장)</button><button class=go style='background:#3a5fa8' onclick='joinRoom(0)'>입장</button><button class=go style='background:#555' onclick='setup()'>뒤로</button><p style='font-size:15px;opacity:.8'>같은 링크를 열 수 있고 기여 권한 이상인 사람끼리 연결됩니다. 방장이 역할을 정하고 시작합니다.</p></div>`)}
+async function joinRoom(h){
+ const nm=($('#nn').value||'플레이어').slice(0,12),code=($('#rc').value||'room').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)||'room';
+ const fail=t=>ov(`<div class=card style='text-align:center'><h1>연결 실패</h1><p>${t}</p><button class=go onclick='onlineMenu()'>돌아가기</button></div>`);
+ if(typeof claude==='undefined')return fail('이 환경에서는 온라인을 쓸 수 없습니다.');
+ let rm=null;try{rm=await claude.use('room')}catch(e){}
+ if(!rm)return fail('서버(room)에 연결할 수 없습니다. 로그인과 공유 권한을 확인하세요.');
+ let r;try{r=await rm.join('bd-'+code)}catch(e){return fail('방에 들어갈 수 없습니다.')}
+ Object.assign(net,{r,host:h,map:{},nm,hp:'',on:0});
+ await r.presence({nm,host:h?1:0}).catch(()=>{});
+ bc={postMessage:m=>{r.emit('g',m).catch(()=>{})},onmessage:onG};
+ r.on('g',m=>{if(!m.isMe)onG({data:m.data})});
+ r.on('roles',m=>{if(!isH(m)||!m.data)return;net.map=m.data.map||{};if(net.on){const n=net.map[me()];if(n&&n!==role){cfg.role=n;setRole(n);chatRole();say('역할이 '+NM[n]+'(으)로 바뀔다')}}else lobby()});
+ r.on('start',m=>{if(!isH(m)||!m.data)return;const d=m.data;net.map=d.map||{};net.on=1;document.body.classList.add('net');cfg={seed:String(d.seed),role:net.map[me()]||'mouth',cover:false,practice:!!d.practice,min:+d.min||5,r:+d.r||110};round=0;clog=[];startRound();chatRole()});
+ r.on('next',m=>{if(!isH(m)||!net.on)return;cfg.role=net.map[me()]||cfg.role;round++;startRound()});
+ r.on('chat',chatIn);
+ r.on('req',m=>{hostCalc();if(net.host&&m.data)reqCard(m)});
+ r.onPeers(c=>{hostCalc();if(net.host&&c.joined.length)pushRoles();if(!net.on)lobby()});
+ hostCalc();lobby()}
+setInterval(()=>{if(net.r&&net.host&&!net.on)pushRoles()},3000);
+function pushRoles(){net.r.emit('roles',{map:net.map}).catch(()=>{})}
+function assignRole(p,v){net.map[p]=v;pushRoles();lobby()}
+function lobby(){if(net.on)return;const ps=net.r.peers().filter(p=>p.kind==='viewer').sort((a,b)=>a.peer<b.peer?-1:1);
+ if(net.host){const used=Object.values(net.map);ps.forEach(p=>{if(!net.map[p.peer]){const f=['mouth','ear','eye'].find(x=>!used.includes(x))||'mouth';net.map[p.peer]=f;used.push(f)}})}
+ const rows=ps.map(p=>{const rl=net.map[p.peer]||'';return `<div style='display:flex;justify-content:space-between;margin:4px 0'><span>${p.peer===net.hp?'👑 ':''}${E(p.presence.nm||'플레이어')}${p.isMe?' (나)':''}</span>${net.host?`<select data-p='${E(p.peer)}' onchange='assignRole(this.dataset.p,this.value)'>${['mouth','ear','eye'].map(x=>`<option value=${x} ${rl===x?'selected':''}>${NM[x]}</option>`).join('')}</select>`:`<b>${NM[rl]||'대기'}</b>`}</div>`}).join('');
+ ov(`<div class=card><h1>🌐 대기실</h1>${rows}<p style='font-size:15px;opacity:.8'>${net.host?'역할을 정하고 시작하세요.':'방장이 시작하길 기다리는 중...'}</p>${net.host?`<button class=go onclick='startOnline()'>게임 시작</button>`:''}</div>`)}
+function startOnline(){const o=net.opt||{};net.r.emit('start',{seed:Math.random().toString(36).slice(2,7),min:o.min||5,r:o.r||110,practice:!!o.practice,map:net.map}).catch(()=>{})}
+function askRole(){const o=['mouth','ear','eye'].filter(x=>x!==role);pop('원하는 역할: '+o.map(x=>`<button onclick="reqRole('${x}')">${NM[x]}</button>`).join(' ')+' <button onclick="pop()">닫기</button>')}
+function reqRole(w){net.r.emit('req',{want:w}).catch(()=>{});pop();say('방장에게 요청을 보냈습니다')}
+function reqCard(m){const p=net.r.peers().find(x=>x.peer===m.peer),w=m.data.want;if(!NM[w]||!p)return;pop(`<b>${E(p.presence.nm||'플레이어')}</b>이(가) <b>${NM[w]}</b> 역할 요청 <button onclick="acc('${E(m.peer)}','${w}')">수락</button><button onclick="pop()">거절</button>`)}
+function acc(p,w){const old=net.map[p];for(const k in net.map)if(net.map[k]===w)net.map[k]=old;net.map[p]=w;pushRoles();pop()}
+function chatRole(){$('#cr').textContent=NM[role]||'';const b=$('#cb');b.innerHTML='';
+ if(role==='mouth'){EM.forEach(e=>{const x=document.createElement('button');x.textContent=e;x.onclick=()=>chatOut(e);b.appendChild(x)})}
+ else{const i=document.createElement('input');i.maxLength=100;i.placeholder='메시지';const s=document.createElement('button');s.textContent='전송';const f=()=>{if(i.value.trim()){chatOut(i.value.trim());i.value=''}};s.onclick=f;i.onkeydown=e=>{if(e.key==='Enter')f()};b.append(i,s)}chatDraw()}
+function chatOut(t){if(net.r)net.r.emit('chat',{n:net.nm,r:role,t}).catch(()=>{})}
+function chatIn(m){const d=m.data;if(!d||typeof d.t!=='string'||!net.on)return;if(d.r==='mouth'&&!EM.includes(d.t))return;clog.push({n:String(d.n||'?').slice(0,12),r:d.r,t:d.t.slice(0,100),me:m.isMe});if(clog.length>40)clog.shift();chatDraw()}
+function chatDraw(){const l=$('#cl');l.innerHTML='';clog.forEach(c=>{if(!(role==='mouth'||role==='eye'||c.r==='mouth'||c.me))return;const d=document.createElement('div'),b=document.createElement('b');b.textContent=c.n+'('+(NM[c.r]||'?')+') ';d.append(b,document.createTextNode(c.t));l.appendChild(d)});l.scrollTop=l.scrollHeight}
+function sigHtml(){return `<div id=sg style='left:30px;top:6px;width:110px;height:110px;border-radius:50%;background:#333;border:6px solid #111;box-sizing:border-box'></div><div class=lbl style='left:0;top:124px;width:170px;text-align:center'>신호등</div>`}
+setInterval(()=>{const e=$('#sg');if(e&&B){const t=Math.floor(Date.now()/700)%6;e.style.background=t<4?COL[B.sig[t]][1]:'#333'}},100);
+function manual(){
+ const dot=i=>`<span class='sw' style='background:${COL[i][1]}'></span>`,sv=(b,h=110)=>`<svg viewBox='0 0 300 ${h}' style='width:100%;max-height:150px;background:#f6edc4;border:2px solid #a89f6c;border-radius:6px;margin:3px 0'>${b}</svg>`,ol=a=>`<ol style='margin:4px 0;padding-left:24px;font-size:.85em;line-height:1.3'>${a.map(x=>`<li>${x}</li>`).join('')}</ol>`,tx=(x,y,t,s=11)=>`<text x='${x}' y='${y}' font-size='${s}' fill='#444' text-anchor='middle'>${t}</text>`;
+ const OPT={sw:'스위치',bt:'버튼',pd:'색 패드'}[B.opt],P=[];
+ P.push(`<h2>메뉴얼</h2>`+sv(tx(150,62,'🎚 🖨/🚦 🔢 🔴 ✂ '+({sw:'🔛',bt:'🔘',pd:'🟦'})[B.opt],26))+`<small>이 폭탄: 슬라이더, ${B.src==='sig'?'신호등':'출력기'}, 키패드, 다이얼, 선, ${OPT}. 위치는 폭탄마다 다름.</small><br><b>해체 순서</b><br>${B.chain.map((m,i)=>`${i+1}. ${NAME[m]}`).join('<br>')}<br><small>앞 단계를 끝내기 전에 뒤 장치를 확정(키패드 *, 다이얼 확정, 선 자르기)하면 폭발. 폭탄 위쪽의 S/N은 선 규칙에 쓴다.</small>`);
+ P.push(`<h2>슬라이더</h2>`+sv([0,1,2].map(i=>`<rect x='${60+i*70}' y='8' width='22' height='98' rx='3' fill='#bbb'/>`+[0,1,2,3,4].map(k=>tx(50+i*70,27+k*20,k+1,9)).join('')+`<rect x='${57+i*70}' y='${18+B.slt[i]*20}' width='28' height='12' fill='#d11a2a' opacity='.7'/>`).join('')+tx(262,56,'목표',12)+tx(262,70,'위치',12))+ol(['손잡이를 그림처럼 맞춘다 (왼쪽부터 '+B.slt.map(t=>t+1+'번').join(', ')+' 칸)','칸 번호는 위에서부터 1~5, 원하는 칸을 터치','맞으면 위 램프가 초록색','셋 다 맞으면 쪽지가 나온다 → 다이얼에서 사용']));
+ if(B.src==='sig')P.push(`<h2>신호등</h2>`+sv(`<circle cx='70' cy='55' r='38' fill='#333'/>`+[0,1,2,3].map(i=>`<circle cx='${150+i*40}' cy='55' r='14' fill='#999'/>`+tx(150+i*40,59,i+1,12)).join(''))+`<div style='text-align:center'>${[0,1,2,3].map(c=>dot(c)+'='+B.cmap[c]).join(' &nbsp; ')}</div>`+ol(['신호등이 색을 4번 깜빡인 뒤 잠시 쉬고 반복한다','색을 순서대로 기억한다','위 표로 숫자 4개로 바꾼다','이 숫자가 키패드 코드']));
+ else P.push(`<h2>출력기</h2>`+sv(`<rect x='70' y='20' width='100' height='14' fill='#222'/><rect x='60' y='40' width='120' height='30' rx='5' fill='#444'/>`+tx(120,60,'PRINT',14).replace("fill='#444'","fill='#fff'")+`<rect x='190' y='40' width='60' height='50' fill='#efe3b0' stroke='#a89f6c'/>`+tx(220,70,'????',14))+ol(['PRINT를 한 번 누른다 (한 번만 가능)','인벤토리에 4자리 코드 종이가 나온다','이 숫자가 키패드 코드']));
+ P.push(`<h2>키패드</h2>`+sv(`<rect x='110' y='4' width='80' height='102' rx='4' fill='#222'/><rect x='118' y='10' width='64' height='20' fill='#000'/>`+Array.from({length:12},(_,i)=>`<rect x='${120+(i%3)*20}' y='${38+Math.floor(i/3)*17}' width='16' height='13' fill='${i===9?'#e21f2b':'#666'}'/>`).join('')+tx(250,60,'* = 확정',12))+ol(['코드 4자리를 차례로 누른다 (←는 지우기)','빨간 * 를 누른다 = 확정','틀리거나 순서를 어기면 폭발']));
+ P.push(`<h2>다이얼</h2>`+sv(`<circle cx='90' cy='55' r='46' fill='#d4d4d4' stroke='#999'/><circle cx='90' cy='55' r='20' fill='#e21f2b'/>`+[1,2,3,4,5,6,7,8].map(k=>{const a=(k-1)*Math.PI/4;return tx(90+Math.sin(a)*34,59-Math.cos(a)*34,k,11)}).join('')+tx(230,58,'확정',16))+`<small>${B.dtab.map((t,i)=>`쪽지 ${i+1} → ${t}번`).join(' / ')}</small>`+ol(['인벤토리 쪽지의 숫자를 본다','위 표에서 맞출 번호를 찾는다','다이얼 둘레의 그 번호를 터치','확인 후 확정 (틀리면 폭발)']));
+ const tb=(a,b)=>a.map((c,i)=>`<tr><td>${i+1}. ${dot(c)} ${COL[c][0]}</td><td>${i+1}. ${dot(b[i])} ${COL[b[i]][0]}</td></tr>`).join('');
+ P.push(`<h2>선 자르기</h2>`+sv(`<rect x='100' y='4' width='100' height='102' fill='#d9d9d9' stroke='#999'/><circle cx='112' cy='16' r='6' fill='#bbb'/><circle cx='188' cy='16' r='6' fill='#bbb'/>`+COL.map((c,i)=>`<rect x='90' y='${32+i*14}' width='120' height='8' fill='${c[1]}'/>`).join('')+tx(40,60,'🪛',26))+ol(['스크류드라이버 선택 → 나사 2개 터치','선의 색을 본다','S/N 끝자리가 <b>홀수</b>면 왼쪽, <b>짝수</b>면 오른쪽 표','표에서 폭탄에 있는 가장 위 색 하나만 자른다'])+`<table style='font-size:.8em'><tr><th>홀수</th><th>짝수</th></tr>${tb(B.prio,B.prio2)}</table>`);
+ if(B.opt==='sw')P.push(`<h2>스위치</h2>`+sv([0,1,2,3].map(i=>`<rect x='${60+i*55}' y='14' width='30' height='64' rx='5' fill='#333'/><rect x='${63+i*55}' y='${B.tgt[i]?18:46}' width='24' height='26' fill='#eee'/>`+tx(75+i*55,98,'ABCD'[i],14)).join(''))+ol(['레버를 터치하면 위/아래로 바뀐다','그림과 같은 상태로 맞춘다 (위=ON)','맞으면 해제, 틀려도 폭발하지 않는다']));
+ else if(B.opt==='bt')P.push(`<h2>버튼</h2>`+sv(`<circle cx='150' cy='55' r='40' fill='#e02020' stroke='#833' stroke-width='5'/>`+tx(150,60,'PUSH',14))+`<small>${COL.map((c,i)=>`${dot(i)} ${B.btab[i]}회`).join(' / ')}</small>`+ol(['버튼의 색을 본다','표의 횟수만큼 누른다 (다 누르면 해제)','<b>0회</b> 색은 절대 누르지 않는다 (누르면 폭발)']));
+ else P.push(`<h2>색 패드</h2>`+sv(`<circle cx='150' cy='14' r='9' fill='#888'/>`+tx(190,18,'램프',11)+[0,1,2,3].map(i=>`<circle cx='${110+(i%2)*80}' cy='${44+Math.floor(i/2)*42}' r='17' fill='${COL[i][1]}'/>`).join(''),104)+`<small>램프 → 누를 순서<br>${[0,1,2,3].map(l=>`${dot(l)} → ${B.pord[l].map(dot).join(' ')}`).join('<br>')}</small>`+ol(['패드 위 램프의 색을 본다','위 표에서 그 색 줄의 순서를 찾는다','패드를 그 순서대로 하나씩 누른다 (틀리면 폭발)']));
+ P.push(`<h2>주의</h2>${ol(['시간이 끝나면 패배','해체 순서: '+B.chain.map(m=>NAME[m]).join(' → ')+' (앞 단계 전에 뒤를 확정하면 폭발)','입막이는 말 금지, 귀막이는 소리 금지','헷갈리면 ⏸ 일시정지'])}`);
+ mp=Math.max(0,Math.min(P.length-1,mp));
+ P.shift();mp=Math.max(0,Math.min(P.length-1,mp));$('#man').innerHTML=P[mp]+`<div class=arr style='left:20px' data-m=-1>←</div><div class=arr style='right:20px' data-m=1>→</div><div class=lbl style='position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:20px'>${mp+1}/${P.length} · ⏱ <span id=mt>${fmt(Math.max(0,end-Date.now()))}</span></div>`
+}
+function oldManual(){
+ const L=B.chain.map((m,i)=>`<b>${i+1}.</b> ${NAME[m]}`).join('<br>');
+ const rows=(a,f)=>a.map(f).join('');
+ const P=[
+ `<h2>메뉴얼</h2>이 폭탄의 장치: 슬라이더, 출력기(PRINT), 키패드, 다이얼, 선, ${B.opt==='sw'?'스위치':'버튼'}. 장치의 위치는 폭탄마다 다르다.<br><br><b>마지막 3개의 해체 순서</b><br>${L}<br><br>앞 순서를 끝내기 전에 뒤 장치의 확정 동작(키패드 *, 다이얼 확정, 선 자르기)을 하면 폭발한다. 모든 장치를 풀어야 해체 성공.`,
+ `<h2>슬라이더</h2>슬라이더 옆에는 위에서부터 1~5 숫자가 적혀 있다. 손잡이를 옮기려면 가고 싶은 숫자 칸을 직접 터치한다.<br><br>맞춰야 할 칸 (왼쪽부터)<br>${B.slt.map((t,i)=>`슬라이더 ${i+1}: <b>${t+1}번 칸</b>`).join('<br>')}<br><br>맞춘 슬라이더는 위의 램프가 초록색이 된다. 셋 다 맞으면 쪽지가 인벤토리에 나온다. 쪽지의 숫자는 다이얼에 쓴다.`,
+ `<h2>출력기·키패드</h2>PRINT 버튼은 한 번만 누를 수 있고, 4자리 코드 종이가 인벤토리에 나온다.<br><br>키패드에 코드 입력 후 <b>*</b> 로 확정. 틀리면 폭발. ←는 지우기.`,
+ `<h2>다이얼</h2>인벤토리 쪽지의 숫자를 보고, 맞출 다이얼 번호를 찾는다.<br>${B.dtab.map((t,i)=>`쪽지 ${i+1} → 다이얼 <b>${t}번</b>`).join('<br>')}<br><br>다이얼 둘레의 번호(1~8)를 직접 터치하면 바늘이 그 번호로 간다. 맞춘 뒤 <b>확정</b> 버튼을 누른다. 틀리면 폭발.`,
+ `<h2>선 자르기</h2>덮개 나사 2개를 스크류드라이버로 먼저 푼다(스크류드라이버를 선택 후 나사 터치). 덮개를 열면 선 색이 보인다.<br><br>아래 우선순위에서 <b>폭탄에 있는 가장 앞 색</b>의 선 하나만 자른다.<br>${B.prio.map((c,i)=>`${i+1}. <span class=sw style="background:${COL[c][1]}"></span> ${COL[c][0]}`).join('<br>')}`,
+ (B.opt==='sw'?`<h2>스위치</h2>레버 A~D를 아래 상태로 맞춘다. (레버가 위 = ON)<br>${B.tgt.map((v,i)=>'ABCD'[i]+': '+(v?'ON (위)':'OFF (아래)')).join('<br>')}<br><br>모두 맞으면 해제. 틀려도 폭발하지 않는다.`:`<h2>버튼</h2>버튼의 색깔에 따라 누르는 횟수가 다르다. <b>0회는 절대 누르면 안 된다</b> (누르면 폭발).<br>${COL.map((c,i)=>`<span class=sw style="background:${c[1]}"></span> ${c[0]}: ${B.btab[i]}회`).join('<br>')}`),`<h2>주의</h2>· 시간이 다 되면 패배.<br>· 아무 때나 확정하지 말고 순서를 지킬 것.<br>· 입막이는 말을 하면 안 된다. 귀막이는 몸짓으로만 전달.<br>· 눈가림이는 원을 움직여 모듈의 위치와 모양을 확인한다.`];
+ mp=Math.max(0,Math.min(P.length-1,mp));
+ $('#man').innerHTML=P[mp]+`<div class=arr style="left:20px" data-m=-1>←</div><div class=arr style="right:20px" data-m=1>→</div><div class=lbl style="position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:20px">${mp+1}/${P.length} · ⏱ <span id=mt>${fmt(Math.max(0,end-Date.now()))}</span></div>`
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-m],[data-sl],[data-act],[data-k],[data-w],[data-s],[data-i],[data-dn],[data-tg],[data-bt],[data-pd]');if(!t)return;
+ if(t.dataset.m){mp+=+t.dataset.m;manual();return}
+ if(!can())return;
+ const d=t.dataset;
+ if(d.sl!==undefined){if(st.solved.sliders)return;const i=+d.sl,r=t.getBoundingClientRect(),sc=r.height/223,y=(e.clientY-r.top)/sc;st.sl[i]=Math.max(0,Math.min(4,Math.round((y-10)/50)));
+  if(st.sl.every((v,k)=>v===B.slt[k])){st.solved.sliders=1;addItem({t:'p',v:'쪽지 '+B.note});say('쪽지가 출력되었다')}}
+ else if(d.act==='print'){if(st.printed)return say('이미 출력했다');if(st.inv.length>=3)return say('인벤토리 가득');st.printed=1;addItem({t:'p',v:B.code});say('종이가 출력되었다')}
+ else if(d.dn){if(!st.solved.dial)st.dial=+d.dn}
+ else if(d.act==='set'){if(st.solved.dial)return;if(pre('dial'))return boom('순서를 어기고 다이얼을 확정했다.');if(st.dial===B.dtab[B.note-1]){st.solved.dial=1;say('다이얼 해제')}else return boom('다이얼을 잘못 맞췄다.')}
+ else if(d.k){if(st.solved.keypad)return;const k=d.k;if(k==='←')st.typed=st.typed.slice(0,-1);else if(k==='*'){if(pre('keypad'))return boom('순서를 어기고 키패드를 확정했다.');if(st.typed===B.code){st.solved.keypad=1;say('키패드 해제')}else return boom('틀린 코드를 입력했다.')}else if(st.typed.length<4)st.typed+=k}
+ else if(d.s!==undefined){const it=st.inv[st.sel];if(it&&it.t==='d')st.screws[+d.s]=0;else say('스크류드라이버를 선택하세요')}
+ else if(d.w!==undefined){if(st.screws[0]||st.screws[1])return say('덮개가 닫혀 있다');if(pre('wires'))return boom('순서를 어기고 선을 잘랐다.');if(+d.w===B.wt){st.cut.push(+d.w);st.solved.wires=1;say('선 해제')}else return boom('잘못된 선을 잘랐다.')}
+ else if(d.tg!==undefined){if(st.solved.switch)return;const i=+d.tg;st.tg[i]=1-st.tg[i];if(st.tg.every((x,k)=>x===B.tgt[k])){st.solved.switch=1;say('스위치 해제')}}
+ else if(d.bt!==undefined){if(B.bcnt===0)return boom('누르면 안 되는 버튼을 눌렀다.');if(st.solved.button)return;st.bn++;if(st.bn>=B.bcnt){st.solved.button=1;say('버튼 해제')}}
+ else if(d.pd!==undefined){if(st.solved.pads)return;const c=+d.pd,o=B.pord[B.lamp];if(c===o[st.pp]){st.pp++;if(st.pp>=4){st.solved.pads=1;say('패드 해제')}}else return boom('패드를 잘못된 순서로 눌렀다.')}
+ else if(d.i!==undefined){const i=+d.i;if(st.inv[i]&&st.inv[i].t==='d')st.sel=st.sel===i?-1:i}
+ render();check()
+});
+let sp={x:393,y:255};
+function spot(x,y){sp={x,y};if(role==='eye'&&Date.now()-lastSp>90){lastSp=Date.now();send('sp',{sp})}const m=`radial-gradient(circle ${cfg.r}px at ${x}px ${y}px,#000 78%,transparent 100%)`;const b=$('#bomb');b.style.webkitMaskImage=b.style.maskImage=cfg.r>=900?'none':m}
+$('#stage').addEventListener('pointermove',e=>{if(role!=='eye'||over)return;const r=$('#stage').getBoundingClientRect(),s=r.width/1168;spot((e.clientX-r.left)/s,(e.clientY-r.top)/s)});
+$('#stage').addEventListener('pointerdown',e=>{if(role!=='eye')return;const r=$('#stage').getBoundingClientRect(),s=r.width/1168;spot((e.clientX-r.left)/s,(e.clientY-r.top)/s)});
+function fit(){const s=Math.min(innerWidth/1168,innerHeight/700);$('#stage').style.transform=`scale(${s})`;$('#stage').style.margin=`${(700*s-700)/2}px ${(1168*s-1168)/2}px`}
+addEventListener('resize',fit);
+function timer(){end=Date.now()+cfg.min*60000;run()}
+function run(){clearInterval(tm);tm=setInterval(()=>{const c=$('#clk');if(c)c.textContent=fmt(Math.max(0,end-Date.now()));{const m=$('#mt');if(m)m.textContent=fmt(Math.max(0,end-Date.now()))}if(Date.now()>=end){boom('시간이 다 되었다.',1);clearInterval(tm)}},250)}
+function setRole(r){role=r;$('#stage').className=r;if(r!=='eye'){const b=$('#bomb');b.style.webkitMaskImage=b.style.maskImage='none'}document.querySelectorAll('#roles button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));manual();render();$('#ov').classList.remove('on')}
+function setup(){clearInterval(tm);over=true;end=0;const sd=Math.random().toString(36).slice(2,7);
+ ov(`<div class=card><h1>💣 폭탄 해체 키트</h1>
+ <label>시드 (모든 기기에 같은 값을 입력하면 같은 폭탄)</label><input id=sd value="${sd}">
+ 
+ <label>시작 역할 (게임 중 오른쪽 위 버튼으로 언제든 바꿀 수 있음)</label><select id=rl><option value=mouth selected>입막이</option><option value=ear>귀막이</option><option value=eye>눈가림이</option></select>
+ <label>제한 시간</label><select id=mn><option value=3>3분</option><option value=5 selected>5분</option><option value=10>10분</option></select>
+ <label>눈가림이 시야</label><select id=rr><option value=70>매우 좁게</option><option value=110 selected>좁게</option><option value=170>넓게</option><option value=999>전체 (흑백만)</option></select>
+ <label>난이도</label><select id=pr><option value=0>일반 (실수하면 즉시 폭발)</option><option value=1>연습 (실수하면 폭발 대신 -30초)</option></select><label>역할 전환 시 가림막 (기기를 넘길 때 화면 가림)</label><select id=cv><option value=1>켜기</option><option value=0>끄기</option></select><button class=go onclick="begin()">시작</button><button class=go style='background:#2a8a5a;margin-top:8px' onclick='onlineMenu()'>🌐 온라인 방 (서버)</button><button class=go style="background:#3a5fa8;margin-top:8px" onclick="guide()">📖 플레이 가이드</button></div>`)}
+let round=0;const R3=['mouth','ear','eye'];
+let bc=null,lastSp=0;try{bc=new BroadcastChannel('bomb-defuse')}catch(e){}
+const sprEl=document.createElement('div');sprEl.id='spr';$('#stage').appendChild(sprEl);
+function send(t,x){if(bc&&cfg&&role==='eye')bc.postMessage(Object.assign({t,seed:cfg.seed,round,end,r:cfg.r},x))}
+function ring(){const r=cfg&&cfg.r<900?cfg.r:0;sprEl.style.cssText=r?`left:${sp.x-r}px;top:${sp.y-r}px;width:${2*r}px;height:${2*r}px`:'visibility:hidden'}
+const onG=e=>{const m=e.data;if(!cfg||role==='eye'||m.seed!==cfg.seed)return;if(m.round!==round){round=m.round;B=gen(cfg.seed+'#'+round);init();over=false}cfg.r=m.r;if(m.t==='sp'){sp=m.sp;ring()}else if(m.t==='st'){st=m.st;end=m.end;sp=m.sp||sp;if(role==='ear')render()}else if(m.t==='boom')boom('눈가림이 화면에서 폭발했다.',1);else if(m.t==='win')win()};if(bc)bc.onmessage=onG;
+document.addEventListener('click',e=>{const b=e.target.closest('#roles button');if(!b||over)return;if(b.id==='rq')askRole();else if(b.id==='pz')pause();else sw(b.dataset.r)});
+let left=0,pend='';
+function pause(){if(over)return;left=Math.max(0,end-Date.now());clearInterval(tm);pauseCard()}
+function pauseCard(){ov(`<div class=card style="text-align:center"><h1>⏸ 일시정지</h1><p>남은 시간 ${fmt(left)} 정지. 화면은 가려져 있습니다.<br>의견이 엇갈리거나 막혔다면 지금 가이드를 확인하세요.<br><small>시드: ${cfg.seed}#${round}</small></p><button class=go onclick="resume()">계속하기</button><button class=go style="background:#3a5fa8" onclick="guide(1)">📖 플레이 가이드</button></div>`)}
+function resume(){end=Date.now()+left;run();$('#ov').classList.remove('on')}
+function sw(r){if(over||r===role)return;if(cfg.cover){left=Math.max(0,end-Date.now());clearInterval(tm);pend=r;ov(`<div class=card style="text-align:center"><h1>${NM[r]}</h1><p>기기를 <b>${NM[r]}</b>에게 넘기세요.<br>이전 역할의 사람은 화면을 보지 마세요. (시간 정지 중)</p><button class=go onclick="doSw()">준비됨</button></div>`)}else setRole(r)}
+function doSw(){end=Date.now()+left;run();setRole(pend)}
+const GD='<p><b>인원·준비</b><br>3명이 권장입니다. 입막이, 귀막이, 눈가림이를 한 명씩 맡습니다. 눈가림이는 눈을 실제로 가리지 말고, 화면의 작은 원 안만 보세요. 귀막이는 이어폰이나 귀마개를 끼세요.</p><p><b>목표</b><br>제한시간 안에 폭탄의 모든 장치(슬라이더, 키패드, 다이얼, 선)를 메뉴얼대로 풀면 승리. 시간이 끝나거나 메뉴얼을 어기면 폭발합니다.</p><p><b>역할</b><br>· 입막이: 메뉴얼만 봅니다. 말을 하면 안 되고 몸짓·손짓·글자 없는 표시로만 전달합니다.<br>· 귀막이: 폭탄과 인벤토리 전체를 컬러로 봅니다. 아무 소리도 못 듣고 조작도 못 하며, 입막이의 몸짓을 보고 눈가림이에게 말로 전달합니다.<br>· 눈가림이: 흑백 폭탄을 원 안으로만 보고 직접 조작합니다. 귀막이의 말을 듣고 행동합니다.</p><p><b>진행 순서</b><br>1) 입막이가 메뉴얼의 해체 순서 페이지부터 읽고 귀막이에게 전달<br>2) 귀막이가 폭탄에서 해당 장치를 찾아 눈가림이에게 설명<br>3) 눈가림이가 조작. 스크류드라이버는 인벤토리에서 선택 후 나사를 터치. 종이는 인벤토리에서 읽어 귀막이에게 알려줌</p><p><b>전달 약속 예시</b><br>숫자는 손가락, 위/아래/왼/오른쪽은 손으로 가리키기, 예/아니오는 고개, 페이지 넘김은 책장 넘기는 시늉, 다시 말해줘는 손바닥 돌리기. 시작 전에 모두 함께 약속을 정하세요.</p><p><b>문제가 생겼을 때</b><br>· 소통이 막히면 ⏸ 일시정지로 시간을 멈추고 약속을 다시 정하기<br>· 처음이면 연습 난이도(실수 시 -30초)로 시작하기<br>· 여러 기기를 쓸 때는 시드가 같은지 일시정지 화면에서 확인하기<br>· 기기를 돌려 쓰면 가림막을 켜 두어 다른 사람의 정보가 보이지 않게 하기<br>· 끝난 뒤 역할을 바꿔 다시 하면 모두 모든 역할을 해볼 수 있습니다.</p>';
+const GD2=`<svg viewBox="0 0 300 122" style="width:100%;margin:6px 0"><rect x=2 y=2 width=190 height=86 rx=6 fill=#744b36 /><rect x=14 y=12 width=166 height=64 rx=14 fill=#c4c4c4 /><text x=97 y=50 text-anchor=middle font-size=14 fill=#444>💣 폭탄 (장치 6개)</text><rect x=2 y=92 width=190 height=28 rx=4 fill=#393868 /><text x=97 y=111 text-anchor=middle font-size=12 fill=#fff>인벤토리 3칸</text><rect x=196 y=2 width=102 height=118 rx=4 fill=#efe3b0 /><text x=247 y=64 text-anchor=middle font-size=14 fill=#6a6544>📖 메뉴얼</text></svg><div style="display:flex;gap:6px;text-align:center;font-size:15px;margin:8px 0"><div style="flex:1;background:#3a3a4e;padding:6px;border-radius:8px">🤐<br><b>입막이</b><br>메뉴얼만 봄<br>말 금지</div><div style="flex:1;background:#3a3a4e;padding:6px;border-radius:8px">🙉<br><b>귀막이</b><br>폭탄 전체 봄<br>소리 못 듣음</div><div style="flex:1;background:#3a3a4e;padding:6px;border-radius:8px">🙈<br><b>눈가림이</b><br>원 안만 봄<br>직접 조작</div></div><p>🤐 몸짓으로 메뉴얼 전달 → 🙉 말로 설명 → 🙈 조작<br>⏱ 시간 초과나 규칙 위반은 폭발!</p><p style="font-size:26px;text-align:center;margin:4px">🎚 🖨 🔢 🔴 ✂ 🔘<br><small style="font-size:14px">슬라이더 · 출력기 · 키패드 · 다이얼 · 선 · 버튼/스위치 (위치는 매번 다름)</small></p><p>🖥 같은 컴퓨터에서 창(탭) 2개를 같은 시드로 열면, 귀막이 창이 눈가림이 화면과 시야 원을 실시간으로 보여 줍니다. 눈가림이는 귀막이 창을 보면 안 됩니다.</p><p>👍 약속 예시: 숫자=손가락, 방향=손가락으로 가리키기, 다시=손바닥 돌리기<br>🆘 막히면 ⏸ 일시정지 · 처음이면 연습 난이도 · 여러 기기는 시드 확인</p>`;
+function guide(g){ov(`<div class=card><h1>📖 플레이 가이드</h1>${GD2}<button class=go onclick="${g?'pauseCard()':'setup()'}">${g?'← 돌아가기':'닫기'}</button></div>`)}
+function begin(){cfg={seed:$('#sd').value||'x',role:$('#rl').value,cover:$('#cv').value==='1',practice:$('#pr').value==='1',min:+$('#mn').value,r:+$('#rr').value};round=0;startRound()}
+function nextRound(){if(net.on){if(net.host)net.r.emit('next',{}).catch(()=>{});return}round++;startRound()}
+function startRound(){clearInterval(tm);B=gen(cfg.seed+'#'+round);init();over=false;$('#next').style.display='none';$('#roles').style.display='flex';timer();setRole(cfg.role);if(net.on){say('당신의 역할: '+NM[cfg.role]);chatRole()}
+ 
+ }
+
+const NM={mouth:'입막이',ear:'귀막이',eye:'눈가림이'};
+function go(){$('#next').style.display='none';over=false;role='';ov(`<div class=card style="text-align:center"><h1>라운드 ${round+1}</h1><p><b>플레이어 ${((si-round)%3+3)%3+1}</b> (${NM[steps[si]]})에게 기기를 넘기세요.<br>다른 사람은 화면을 보면 안 됩니다.</p><button class=go onclick="enter()">준비됨</button></div>`)}
+function enter(){const r=steps[si];setRole(r);const n=$('#next');if(r==='eye'){n.style.display='none';timer()}else{n.style.display='block';n.textContent=r==='mouth'?'메뉴얼 확인 끝 →':'폭탄 확인 끝 →';n.onclick=()=>{si++;go()}}
+ if(r!=='eye'){clearInterval(tm);end=0}}
+fit();setup();
+</script></body></html>
