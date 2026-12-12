@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zeppintube</title>
+<meta name="claude:search" content="Zeppintube는 유튜브처럼 영상, 음악, 이미지, 일반 파일을 올리고 둘러보는 연두색 테마의 공유 커뮤니티 페이지입니다. 업로드, 검색, 카테고리 필터, 시청 화면, 좋아요와 댓글을 지원합니다. 유튜브 클론, 동영상 공유 사이트라고도 부를 수 있습니다.">
+<style>
+:root{--g:#5cb85c;--g2:#3f9a47;--gl:#e6f5e6;--bg:#fafdfa;--fg:#1c2a1d;--mu:#5e705f;--card:#fff;--bd:#d5e6d5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g:#6fcf6f;--g2:#4fb25a;--gl:#1d2e1f;--bg:#0f1a10;--fg:#e8f3e8;--mu:#93a894;--card:#162417;--bd:#27402a;color-scheme:dark}}
+:root[data-theme="dark"]{--g:#6fcf6f;--g2:#4fb25a;--gl:#1d2e1f;--bg:#0f1a10;--fg:#e8f3e8;--mu:#93a894;--card:#162417;--bd:#27402a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:2px solid var(--g)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--g2);cursor:pointer;white-space:nowrap}
+.logo i{width:32px;height:22px;background:var(--g);border-radius:7px;position:relative;display:inline-block}
+.logo i:after{content:"";position:absolute;left:12px;top:5px;border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.search{flex:1;max-width:560px;margin:0 auto;display:flex}
+.search input{flex:1;padding:9px 14px;border:1px solid var(--bd);border-radius:20px 0 0 20px;background:var(--bg);color:var(--fg);font-size:14px;min-width:0}
+.search button{border:1px solid var(--bd);border-left:0;border-radius:0 20px 20px 0;background:var(--gl);color:var(--fg);padding:0 14px;cursor:pointer}
+button{font:inherit}
+.btn{background:var(--g);color:#fff;border:0;padding:9px 16px;border-radius:20px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--g2)}
+.btn.ghost{background:var(--gl);color:var(--fg)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.layout{display:flex;max-width:1400px;margin:0 auto}
+nav{width:180px;flex:none;padding:14px 10px;position:sticky;top:60px;align-self:flex-start}
+nav a{display:block;padding:10px 14px;border-radius:10px;cursor:pointer;font-size:14px;margin-bottom:2px}
+nav a:hover{background:var(--gl)}
+nav a.on{background:var(--g);color:#fff;font-weight:700}
+main{flex:1;padding:16px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+.bar select{padding:6px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{cursor:pointer}
+.th{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,var(--g),var(--g2));overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative}
+.th img{width:100%;height:100%;object-fit:cover}
+.th b{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px}
+.card h3{margin:8px 0 2px;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{color:var(--mu);font-size:12.5px}
+.empty{text-align:center;color:var(--mu);padding:70px 10px;border:2px dashed var(--bd);border-radius:16px}
+.watch{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+.player{background:#000;border-radius:14px;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:220px}
+.player video,.player img{width:100%;max-height:70vh;display:block}
+.player audio{width:90%;margin:40px 0}
+.filebox{padding:40px;text-align:center;color:#fff}
+.watch h1{font-size:20px;margin:12px 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.desc{background:var(--gl);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:14px;margin:10px 0}
+.tag{display:inline-block;background:var(--gl);color:var(--g2);padding:2px 9px;border-radius:12px;font-size:12px;margin-right:4px;font-weight:600}
+.cm{display:flex;gap:10px;margin:12px 0}
+.av{width:34px;height:34px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.cmin{display:flex;gap:8px;margin:12px 0}
+input,textarea{font:inherit;color:var(--fg)}
+.cmin input,.f input,.f textarea,.f select{flex:1;width:100%;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.rel{display:flex;gap:10px;margin-bottom:12px;cursor:pointer}
+.rel .th{width:150px;flex:none;font-size:26px;border-radius:8px}
+.rel h4{margin:0 0 3px;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.box{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-top:6px solid var(--g)}
+.f label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+.drop{border:2px dashed var(--g);border-radius:14px;padding:26px;text-align:center;cursor:pointer;background:var(--gl)}
+.drop.over{background:var(--g);color:#fff}
+.prog{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin-top:10px;display:none}
+.prog div{height:100%;width:0;background:var(--g)}
+@media(max-width:820px){nav{display:none}.watch{grid-template-columns:1fr}.logo span{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" onclick="go('')"><i></i><span>Zeppintube</span></div>
+  <form class="search" onsubmit="event.preventDefault();q=$('#q').value;go('')"><input id="q" placeholder="검색" aria-label="검색"><button>🔍</button></form>
+  <button class="btn" onclick="openUp()">＋ 업로드</button>
+  <button class="btn ghost sm" id="th" title="테마">🌓</button>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<div class="modal" id="mod"><div class="box f">
+  <h2 style="margin:0 0 8px;color:var(--g2)">업로드</h2>
+  <div class="drop" id="drop">파일을 끌어다 놓거나 클릭해서 선택<br><small id="fn" class="meta">영상 · 음악 · 이미지 · 모든 파일</small></div>
+  <input type="file" id="file" hidden>
+  <label>제목</label><input id="ti" maxlength="100">
+  <label>설명</label><textarea id="de" rows="3"></textarea>
+  <label>태그 (쉼표로 구분)</label><input id="tg" placeholder="예: 게임, 일상">
+  <label>닉네임</label><input id="au" maxlength="20">
+  <div class="prog" id="pg"><div></div></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px">
+    <button class="btn ghost" onclick="$('#mod').classList.remove('on')">취소</button>
+    <button class="btn" id="go">올리기</button>
+  </div>
+</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const CATS=[['all','🏠 홈'],['video','🎬 영상'],['audio','🎵 음악'],['image','🖼️ 이미지'],['file','📁 파일']];
+const ICON={video:'🎬',audio:'🎵',image:'🖼️',file:'📁'};
+let db=null,items=[],cat='all',q='',sort='new',picked=null,urls={};
+
+function open(){return new Promise((ok,no)=>{try{const r=indexedDB.open('zeppintube',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+function store(mode,fn){return new Promise((ok,no)=>{if(!db)return ok();const t=db.transaction('v',mode);const r=fn(t.objectStore('v'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})}
+const save=it=>store('readwrite',s=>s.put(it)).catch(()=>{});
+function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+const kind=m=>m.startsWith('video/')?'video':m.startsWith('audio/')?'audio':m.startsWith('image/')?'image':'file';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtSize=n=>n>1e6?(n/1e6).toFixed(1)+'MB':Math.max(1,Math.round(n/1e3))+'KB';
+function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'방금 전';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';if(s<2592000)return Math.floor(s/86400)+'일 전';return new Date(t).toLocaleDateString('ko-KR')}
+const url=it=>urls[it.id]||(urls[it.id]=URL.createObjectURL(it.blob));
+const dur=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+function makeThumb(file,k){return new Promise(ok=>{
+  if(k!=='video'&&k!=='image')return ok({});
+  const u=URL.createObjectURL(file),done=(o)=>{URL.revokeObjectURL(u);ok(o||{})},c=document.createElement('canvas');c.width=320;c.height=180;
+  const draw=(el,w,h,d)=>{try{const x=c.getContext('2d'),r=Math.max(320/w,180/h);x.drawImage(el,(320-w*r)/2,(180-h*r)/2,w*r,h*r);done({thumb:c.toDataURL('image/jpeg',.7),dur:d})}catch(e){done()}};
+  setTimeout(()=>done(),6000);
+  if(k==='image'){const i=new Image();i.onload=()=>draw(i,i.width,i.height);i.onerror=()=>done();i.src=u}
+  else{const v=document.createElement('video');v.muted=true;v.preload='auto';v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>draw(v,v.videoWidth,v.videoHeight,v.duration);v.onerror=()=>done();v.src=u}
+})}
+
+function go(h){location.hash=h;route()}
+function route(){
+  const h=location.hash.slice(1);
+  document.querySelectorAll('video,audio').forEach(m=>m.pause());
+  window.scrollTo(0,0);
+  if(h.startsWith('w-'))watch(h.slice(2));else home();
+  $('#nav').innerHTML=CATS.map(([k,n])=>`<a class="${k===cat&&!h.startsWith('w-')?'on':''}" onclick="cat='${k}';go('')">${n}</a>`).join('');
+}
+function card(it){return `<div class="card" onclick="go('w-${it.id}')"><div class="th">${it.thumb?`<img src="${it.thumb}" alt="">`:ICON[it.kind]}${it.dur?`<b>${dur(it.dur)}</b>`:''}</div><h3>${esc(it.title)}</h3><div class="meta">${esc(it.author)} · 조회 ${it.views} · ${ago(it.date)}</div></div>`}
+function home(){
+  let l=items.filter(i=>(cat==='all'||i.kind===cat)&&(!q||(i.title+' '+i.desc+' '+i.tags.join(' ')+' '+i.author).toLowerCase().includes(q.toLowerCase())));
+  l.sort((a,b)=>sort==='new'?b.date-a.date:sort==='pop'?b.views-a.views:b.likes-a.likes);
+  $('#main').innerHTML=`<div class="bar"><b>${q?`“${esc(q)}” 검색 결과`:CATS.find(c=>c[0]===cat)[1]} <span class="meta">${l.length}개</span></b><select onchange="sort=this.value;home()"><option value="new" ${sort==='new'?'selected':''}>최신순</option><option value="pop" ${sort==='pop'?'selected':''}>조회순</option><option value="like" ${sort==='like'?'selected':''}>좋아요순</option></select></div>`+
+  (l.length?`<div class="grid">${l.map(card).join('')}</div>`:`<div class="empty"><div style="font-size:48px">🌱</div><p>아직 올라온 콘텐츠가 없어요.<br>첫 번째 업로더가 되어 보세요!</p><button class="btn" onclick="openUp()">＋ 업로드</button></div>`);
+}
+function watch(id){
+  const it=items.find(i=>i.id===id);
+  if(!it){$('#main').innerHTML='<div class="empty">존재하지 않는 콘텐츠입니다.</div>';return}
+  if(!it._v){it._v=1;it.views++;save(it)}
+  const u=url(it);
+  const media=it.kind==='video'?`<video src="${u}" controls autoplay playsinline></video>`:it.kind==='audio'?`<audio src="${u}" controls autoplay></audio>`:it.kind==='image'?`<img src="${u}" alt="">`:`<div class="filebox"><div style="font-size:64px">📁</div><p>${esc(it.name)}<br><small>${fmtSize(it.size)}</small></p></div>`;
+  const rel=items.filter(i=>i.id!==id).sort((a,b)=>(b.kind===it.kind)-(a.kind===it.kind)||b.date-a.date).slice(0,8);
+  $('#main').innerHTML=`<div class="watch"><div>
+    <div class="player">${media}</div>
+    <h1>${esc(it.title)}</h1>
+    <div class="meta">조회수 ${it.views}회 · ${ago(it.date)} · ${esc(it.author)} · ${fmtSize(it.size)}</div>
+    <div class="row">
+      <button class="btn ghost sm" onclick="react('${id}','likes')">👍 ${it.likes}</button>
+      <button class="btn ghost sm" onclick="react('${id}','dislikes')">👎 ${it.dislikes}</button>
+      <a class="btn sm" style="text-decoration:none" href="${u}" download="${esc(it.name)}">⬇ 다운로드</a>
+      <button class="btn ghost sm" onclick="del('${id}')">🗑 삭제</button>
+    </div>
+    ${it.tags.length?`<div>${it.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
+    ${it.desc?`<div class="desc">${esc(it.desc)}</div>`:''}
+    <h3>댓글 ${it.comments.length}개</h3>
+    <div class="cmin"><input id="ci" placeholder="댓글 추가..." onkeydown="if(event.key==='Enter')addC('${id}')"><button class="btn" onclick="addC('${id}')">등록</button></div>
+    ${it.comments.slice().reverse().map(c=>`<div class="cm"><div class="av">${esc(c.a[0]||'?').toUpperCase()}</div><div><b style="font-size:13px">${esc(c.a)}</b> <span class="meta">${ago(c.t)}</span><div style="font-size:14px;white-space:pre-wrap">${esc(c.x)}</div></div></div>`).join('')}
+  </div><div><h3 style="margin-top:0">다음 영상</h3>${rel.map(r=>`<div class="rel" onclick="go('w-${r.id}')"><div class="th">${r.thumb?`<img src="${r.thumb}" alt="">`:ICON[r.kind]}</div><div><h4>${esc(r.title)}</h4><div class="meta">${esc(r.author)}<br>조회 ${r.views}</div></div></div>`).join('')||'<div class="meta">다른 콘텐츠가 없어요.</div>'}</div></div>`;
+}
+function react(id,k){const it=items.find(i=>i.id===id);it[k]++;save(it);const y=scrollY;watch(id);scrollTo(0,y)}
+function addC(id){const v=$('#ci').value.trim();if(!v)return;const it=items.find(i=>i.id===id);it.comments.push({a:lsGet('zt-nick')||'익명',x:v,t:Date.now()});save(it);it._v=1;const y=scrollY;watch(id);scrollTo(0,y)}
+function del(id){const it=items.find(i=>i.id===id);if(!it)return;if(!it._c){it._c=1;alert_('한 번 더 누르면 삭제됩니다.');return}items=items.filter(i=>i.id!==id);store('readwrite',s=>s.delete(id)).catch(()=>{});go('')}
+function alert_(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--g2);color:#fff;padding:10px 18px;border-radius:20px;z-index:30';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+
+function openUp(){picked=null;$('#fn').textContent='영상 · 음악 · 이미지 · 모든 파일';['ti','de','tg'].forEach(i=>$('#'+i).value='');$('#au').value=lsGet('zt-nick');$('#pg').style.display='none';$('#mod').classList.add('on')}
+function pick(f){if(!f)return;picked=f;$('#fn').textContent=f.name+' ('+fmtSize(f.size)+')';if(!$('#ti').value)$('#ti').value=f.name.replace(/\.[^.]+$/,'')}
+const dz=$('#drop');
+dz.onclick=()=>$('#file').click();
+$('#file').onchange=e=>pick(e.target.files[0]);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};
+dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');pick(e.dataTransfer.files[0])};
+$('#mod').onclick=e=>{if(e.target.id==='mod')e.target.classList.remove('on')};
+$('#go').onclick=async()=>{
+  if(!picked)return alert_('파일을 선택해 주세요.');
+  const b=$('#go');b.disabled=true;$('#pg').style.display='block';$('#pg div').style.width='40%';
+  const f=picked,k=kind(f.type||''),t=await makeThumb(f,k),nick=$('#au').value.trim()||'익명';
+  lsSet('zt-nick',nick);$('#pg div').style.width='80%';
+  const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:$('#ti').value.trim()||f.name,desc:$('#de').value.trim(),tags:$('#tg').value.split(',').map(s=>s.trim()).filter(Boolean),author:nick,kind:k,name:f.name,size:f.size,blob:f,thumb:t.thumb||'',dur:t.dur||0,views:0,likes:0,dislikes:0,comments:[],date:Date.now()};
+  items.unshift(it);await save(it);
+  $('#pg div').style.width='100%';b.disabled=false;$('#mod').classList.remove('on');cat='all';q='';$('#q').value='';go('w-'+it.id);
+};
+$('#th').onclick=()=>{const r=document.documentElement,d=matchMedia('(prefers-color-scheme:dark)').matches;const cur=r.dataset.theme||(d?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark'};
+addEventListener('hashchange',route);
+
+(async()=>{
+  try{db=await open();items=(await store('readonly',s=>s.getAll()))||[];items.forEach(i=>{i.tags=i.tags||[];i.comments=i.comments||[]})}catch(e){db=null}
+  route();
+})();
+</script>
+</body>
+</html>
