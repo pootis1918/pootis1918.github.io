@@ -97,17 +97,17 @@ input,textarea{font:inherit;color:var(--fg)}
 
 <script>
 // GitHub Pages 등에서 쓸 때: 서버 주소를 넣으세요. 예) window.ZT_API='https://내서버.example.com';
-window.ZT_API='https://bus-lately-husband-easter.trycloudflare.com';
+window.ZT_API='https://kennedy-comparisons-yes-exterior.trycloudflare.com';
 </script>
 <script>
 (()=>{
-const BASE=(window.ZT_API||'').replace(/\/$/,'');
+const BASE=(window.ZT_API||'https://kennedy-comparisons-yes-exterior.trycloudflare.com').replace(/\/$/,'');
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok){let m;try{m=(await r.json()).error}catch(e){}throw new Error(m||('HTTP '+r.status))}return r.json()};
 const H={'content-type':'application/json'};
 const g=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 let me=g('zt-uid');
 if(!me){me=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('zt-uid',me)}catch(e){}}
-const poll=(url,next,err)=>{let last='';const tick=async()=>{try{const d=await J(url),s=JSON.stringify(d);if(s!==last){last=s;next({docs:d.map((x,i)=>({id:x.id||String(i),data:()=>x}))})}}catch(e){if(!last&&err)err(e)}};tick();const t=setInterval(tick,3000);return()=>clearInterval(t)};
+const poll=(url,next,err)=>{let last='';const tick=async()=>{if(document.hidden)return;try{const d=await J(url),s=JSON.stringify(d);if(s!==last){last=s;next({docs:d.map((x,i)=>({id:x.id||String(i),data:()=>x}))})}}catch(e){if(!last&&err)err(e)}};tick();const t=setInterval(tick,5000);return()=>clearInterval(t)};
 const db={
   collection:p=>{const m=p.split('/');return{
     onSnapshot:(n,e)=>poll(m.length===1?BASE+'/api/videos':BASE+'/api/videos/'+m[1]+'/comments',n,e),
@@ -142,7 +142,7 @@ const dur=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(
 const safe=it=>/^(\/_blob\/|https:\/\/)/.test(it.url||'')?it.url:'';
 const cur=()=>items.find(i=>i.id===cid);
 const doc=id=>db.doc('videos/'+id);
-const thumbOf=it=>/^data:image\//.test(it.thumb||'')?it.thumb:'';
+const thumbOf=it=>/^(data:image\/|https:\/\/|\/_thumb\/)/.test(it.thumb||'')?it.thumb:'';
 const K=it=>ICON[it.kind]?it.kind:'file';
 
 function makeThumb(file,k){return new Promise(ok=>{
@@ -163,7 +163,7 @@ function route(){
   if(!ready)$('#main').innerHTML='<div class="empty">불러오는 중…</div>';else if(w)watch();else home();
   $('#nav').innerHTML=CATS.map(([k,n])=>`<a class="${k===cat&&!w?'on':''}" onclick="cat='${k}';go('')">${n}</a>`).join('');
 }
-const thumbHtml=it=>`<div class="th">${thumbOf(it)?`<img src="${thumbOf(it)}" alt="">`:ICON[K(it)]}${num(it.dur)?`<b>${dur(num(it.dur))}</b>`:''}</div>`;
+const thumbHtml=it=>`<div class="th">${thumbOf(it)?`<img src="${thumbOf(it)}" alt="" loading="lazy" decoding="async">`:ICON[K(it)]}${num(it.dur)?`<b>${dur(num(it.dur))}</b>`:''}</div>`;
 function card(it){return `<div class="card" data-go="${esc(it.id)}">${thumbHtml(it)}<h3>${esc(it.title)}</h3><div class="meta">${esc(it.author)} · 조회 ${num(it.views)} · ${ago(num(it.date))}</div></div>`}
 function home(){
   let l=items.filter(i=>(cat==='all'||i.kind===cat)&&(!q||((i.title||'')+' '+(i.desc||'')+' '+(i.tags||[]).join(' ')+' '+(i.author||'')).toLowerCase().includes(q.toLowerCase())));
