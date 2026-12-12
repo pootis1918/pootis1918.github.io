@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zeppintube</title>
-<meta name="claude:search" content="Zeppintube는 유튜브처럼 영상, 음악, 이미지, 일반 파일을 올리고 둘러보는 연두색 테마의 공유 커뮤니티 페이지입니다. 업로드, 검색, 카테고리 필터, 시청 화면, 좋아요와 댓글을 지원합니다. 유튜브 클론, 동영상 공유 사이트라고도 부를 수 있습니다.">
+<meta name="claude:search" content="Zeppintube는 유튜브처럼 영상, 음악, 이미지, 일반 파일을 올려 여러 사람이 함께 둘러보는 연두색 테마의 공유 커뮤니티 페이지입니다. 업로드, 검색, 카테고리 필터, 시청 화면, 좋아요와 댓글을 지원합니다. 유튜브 클론, 동영상 공유 사이트라고도 부를 수 있습니다.">
 <style>
 :root{--g:#5cb85c;--g2:#3f9a47;--gl:#e6f5e6;--bg:#fafdfa;--fg:#1c2a1d;--mu:#5e705f;--card:#fff;--bd:#d5e6d5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g:#6fcf6f;--g2:#4fb25a;--gl:#1d2e1f;--bg:#0f1a10;--fg:#e8f3e8;--mu:#93a894;--card:#162417;--bd:#27402a;color-scheme:dark}}
@@ -96,27 +96,59 @@ input,textarea{font:inherit;color:var(--fg)}
 </div></div>
 
 <script>
+// GitHub Pages 등에서 쓸 때: 서버 주소를 넣으세요. 예) window.ZT_API='https://내서버.example.com';
+window.ZT_API='';
+</script>
+<script>
+(()=>{
+const BASE=(window.ZT_API||'').replace(/\/$/,'');
+const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok){let m;try{m=(await r.json()).error}catch(e){}throw new Error(m||('HTTP '+r.status))}return r.json()};
+const H={'content-type':'application/json'};
+const g=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+let me=g('zt-uid');
+if(!me){me=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('zt-uid',me)}catch(e){}}
+const poll=(url,next,err)=>{let last='';const tick=async()=>{try{const d=await J(url),s=JSON.stringify(d);if(s!==last){last=s;next({docs:d.map((x,i)=>({id:x.id||String(i),data:()=>x}))})}}catch(e){if(!last&&err)err(e)}};tick();const t=setInterval(tick,3000);return()=>clearInterval(t)};
+const db={
+  collection:p=>{const m=p.split('/');return{
+    onSnapshot:(n,e)=>poll(m.length===1?BASE+'/api/videos':BASE+'/api/videos/'+m[1]+'/comments',n,e),
+    add:async d=>{
+      if(m.length===1){const r=await J(BASE+'/api/videos',{method:'POST',headers:H,body:JSON.stringify(d)});try{localStorage.setItem('zt-k-'+r.id,r.key)}catch(e){}return{id:r.id}}
+      await J(BASE+'/api/videos/'+m[1]+'/comments',{method:'POST',headers:H,body:JSON.stringify(d)});return{}}}},
+  doc:p=>{const id=p.split('/')[1];return{
+    update:d=>J(BASE+'/api/videos/'+id+'/react',{method:'POST',headers:H,body:JSON.stringify({k:Object.keys(d)[0]})}),
+    delete:()=>J(BASE+'/api/videos/'+id,{method:'DELETE',headers:{'x-key':g('zt-k-'+id)||g('zt-admin')}})}}
+};
+const assets={
+  upload:async(f,o)=>{const r=await fetch(BASE+'/api/upload',{method:'POST',headers:{'x-filename':encodeURIComponent(f.name),'content-type':(o&&o.type)||'application/octet-stream'},body:f});if(!r.ok){let m;try{m=(await r.json()).error}catch(e){}throw new Error(m||'업로드 실패')}return r.json()},
+  delete:async()=>({deleted:true})
+};
+window.claude={use:async n=>n==='db'?db:n==='assets'?assets:n==='user'?{id:async()=>me,canEdit:async()=>!!g('zt-admin')}:null};
+})();
+</script>
+<script>
 const $=s=>document.querySelector(s);
 const CATS=[['all','🏠 홈'],['video','🎬 영상'],['audio','🎵 음악'],['image','🖼️ 이미지'],['file','📁 파일']];
 const ICON={video:'🎬',audio:'🎵',image:'🖼️',file:'📁'};
-let db=null,items=[],cat='all',q='',sort='new',picked=null,urls={};
-
-function open(){return new Promise((ok,no)=>{try{const r=indexedDB.open('zeppintube',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
-function store(mode,fn){return new Promise((ok,no)=>{if(!db)return ok();const t=db.transaction('v',mode);const r=fn(t.objectStore('v'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})}
-const save=it=>store('readwrite',s=>s.put(it)).catch(()=>{});
+let db=null,assets=null,dl=null,uid='',admin=false,items=[],cat='all',q='',sort='new',picked=null,ready=false,cid='',cun=null,comms=[];
+const use=n=>window.claude?claude.use(n).catch(()=>null):Promise.resolve(null);
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 const kind=m=>m.startsWith('video/')?'video':m.startsWith('audio/')?'audio':m.startsWith('image/')?'image':'file';
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number(v)||0;
 const fmtSize=n=>n>1e6?(n/1e6).toFixed(1)+'MB':Math.max(1,Math.round(n/1e3))+'KB';
 function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'방금 전';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';if(s<2592000)return Math.floor(s/86400)+'일 전';return new Date(t).toLocaleDateString('ko-KR')}
-const url=it=>urls[it.id]||(urls[it.id]=URL.createObjectURL(it.blob));
 const dur=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const safe=it=>/^(\/_blob\/|https:\/\/)/.test(it.url||'')?it.url:'';
+const cur=()=>items.find(i=>i.id===cid);
+const doc=id=>db.doc('videos/'+id);
+const thumbOf=it=>/^data:image\//.test(it.thumb||'')?it.thumb:'';
+const K=it=>ICON[it.kind]?it.kind:'file';
 
 function makeThumb(file,k){return new Promise(ok=>{
   if(k!=='video'&&k!=='image')return ok({});
-  const u=URL.createObjectURL(file),done=(o)=>{URL.revokeObjectURL(u);ok(o||{})},c=document.createElement('canvas');c.width=320;c.height=180;
-  const draw=(el,w,h,d)=>{try{const x=c.getContext('2d'),r=Math.max(320/w,180/h);x.drawImage(el,(320-w*r)/2,(180-h*r)/2,w*r,h*r);done({thumb:c.toDataURL('image/jpeg',.7),dur:d})}catch(e){done()}};
+  const u=URL.createObjectURL(file),done=o=>{URL.revokeObjectURL(u);ok(o||{})},c=document.createElement('canvas');c.width=320;c.height=180;
+  const draw=(el,w,h,d)=>{try{const x=c.getContext('2d'),r=Math.max(320/w,180/h);x.drawImage(el,(320-w*r)/2,(180-h*r)/2,w*r,h*r);done({thumb:c.toDataURL('image/jpeg',.6),dur:d})}catch(e){done()}};
   setTimeout(()=>done(),6000);
   if(k==='image'){const i=new Image();i.onload=()=>draw(i,i.width,i.height);i.onerror=()=>done();i.src=u}
   else{const v=document.createElement('video');v.muted=true;v.preload='auto';v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>draw(v,v.videoWidth,v.videoHeight,v.duration);v.onerror=()=>done();v.src=u}
@@ -124,49 +156,79 @@ function makeThumb(file,k){return new Promise(ok=>{
 
 function go(h){location.hash=h;route()}
 function route(){
-  const h=location.hash.slice(1);
+  const h=location.hash.slice(1),w=h.startsWith('w-');
   document.querySelectorAll('video,audio').forEach(m=>m.pause());
-  window.scrollTo(0,0);
-  if(h.startsWith('w-'))watch(h.slice(2));else home();
-  $('#nav').innerHTML=CATS.map(([k,n])=>`<a class="${k===cat&&!h.startsWith('w-')?'on':''}" onclick="cat='${k}';go('')">${n}</a>`).join('');
+  if(cun){cun();cun=null}
+  cid=w?h.slice(2):'';scrollTo(0,0);
+  if(!ready)$('#main').innerHTML='<div class="empty">불러오는 중…</div>';else if(w)watch();else home();
+  $('#nav').innerHTML=CATS.map(([k,n])=>`<a class="${k===cat&&!w?'on':''}" onclick="cat='${k}';go('')">${n}</a>`).join('');
 }
-function card(it){return `<div class="card" onclick="go('w-${it.id}')"><div class="th">${it.thumb?`<img src="${it.thumb}" alt="">`:ICON[it.kind]}${it.dur?`<b>${dur(it.dur)}</b>`:''}</div><h3>${esc(it.title)}</h3><div class="meta">${esc(it.author)} · 조회 ${it.views} · ${ago(it.date)}</div></div>`}
+const thumbHtml=it=>`<div class="th">${thumbOf(it)?`<img src="${thumbOf(it)}" alt="">`:ICON[K(it)]}${num(it.dur)?`<b>${dur(num(it.dur))}</b>`:''}</div>`;
+function card(it){return `<div class="card" data-go="${esc(it.id)}">${thumbHtml(it)}<h3>${esc(it.title)}</h3><div class="meta">${esc(it.author)} · 조회 ${num(it.views)} · ${ago(num(it.date))}</div></div>`}
 function home(){
-  let l=items.filter(i=>(cat==='all'||i.kind===cat)&&(!q||(i.title+' '+i.desc+' '+i.tags.join(' ')+' '+i.author).toLowerCase().includes(q.toLowerCase())));
-  l.sort((a,b)=>sort==='new'?b.date-a.date:sort==='pop'?b.views-a.views:b.likes-a.likes);
-  $('#main').innerHTML=`<div class="bar"><b>${q?`“${esc(q)}” 검색 결과`:CATS.find(c=>c[0]===cat)[1]} <span class="meta">${l.length}개</span></b><select onchange="sort=this.value;home()"><option value="new" ${sort==='new'?'selected':''}>최신순</option><option value="pop" ${sort==='pop'?'selected':''}>조회순</option><option value="like" ${sort==='like'?'selected':''}>좋아요순</option></select></div>`+
+  let l=items.filter(i=>(cat==='all'||i.kind===cat)&&(!q||((i.title||'')+' '+(i.desc||'')+' '+(i.tags||[]).join(' ')+' '+(i.author||'')).toLowerCase().includes(q.toLowerCase())));
+  l.sort((a,b)=>sort==='new'?num(b.date)-num(a.date):sort==='pop'?num(b.views)-num(a.views):num(b.likes)-num(a.likes));
+  $('#main').innerHTML=(!db?'<div class="desc">⚠️ 서버에 연결할 수 없어요. node server.js 로 실행한 주소로 접속해 주세요.</div>':'')+`<div class="bar"><b>${q?`“${esc(q)}” 검색 결과`:CATS.find(c=>c[0]===cat)[1]} <span class="meta">${l.length}개</span></b><select onchange="sort=this.value;home()"><option value="new" ${sort==='new'?'selected':''}>최신순</option><option value="pop" ${sort==='pop'?'selected':''}>조회순</option><option value="like" ${sort==='like'?'selected':''}>좋아요순</option></select></div>`+
   (l.length?`<div class="grid">${l.map(card).join('')}</div>`:`<div class="empty"><div style="font-size:48px">🌱</div><p>아직 올라온 콘텐츠가 없어요.<br>첫 번째 업로더가 되어 보세요!</p><button class="btn" onclick="openUp()">＋ 업로드</button></div>`);
 }
-function watch(id){
-  const it=items.find(i=>i.id===id);
-  if(!it){$('#main').innerHTML='<div class="empty">존재하지 않는 콘텐츠입니다.</div>';return}
-  if(!it._v){it._v=1;it.views++;save(it)}
-  const u=url(it);
-  const media=it.kind==='video'?`<video src="${u}" controls autoplay playsinline></video>`:it.kind==='audio'?`<audio src="${u}" controls autoplay></audio>`:it.kind==='image'?`<img src="${u}" alt="">`:`<div class="filebox"><div style="font-size:64px">📁</div><p>${esc(it.name)}<br><small>${fmtSize(it.size)}</small></p></div>`;
-  const rel=items.filter(i=>i.id!==id).sort((a,b)=>(b.kind===it.kind)-(a.kind===it.kind)||b.date-a.date).slice(0,8);
+function watch(){
+  const it=cur();
+  if(!it){$('#main').innerHTML='<div class="empty">존재하지 않거나 삭제된 콘텐츠입니다.</div>';return}
+  if(db&&!lsGet('zt-v-'+it.id)){lsSet('zt-v-'+it.id,1);doc(it.id).update({views:num(it.views)+1}).catch(()=>{})}
+  const u=safe(it),k=K(it);
+  const media=k==='video'?`<video src="${u}" controls autoplay playsinline></video>`:k==='audio'?`<audio src="${u}" controls autoplay></audio>`:k==='image'?`<img src="${u}" alt="">`:`<div class="filebox"><div style="font-size:64px">📁</div><p>${esc(it.name)}<br><small>${fmtSize(num(it.size))}</small></p></div>`;
+  const rel=items.filter(i=>i.id!==it.id).sort((a,b)=>(b.kind===it.kind)-(a.kind===it.kind)||num(b.date)-num(a.date)).slice(0,8);
   $('#main').innerHTML=`<div class="watch"><div>
-    <div class="player">${media}</div>
-    <h1>${esc(it.title)}</h1>
-    <div class="meta">조회수 ${it.views}회 · ${ago(it.date)} · ${esc(it.author)} · ${fmtSize(it.size)}</div>
-    <div class="row">
-      <button class="btn ghost sm" onclick="react('${id}','likes')">👍 ${it.likes}</button>
-      <button class="btn ghost sm" onclick="react('${id}','dislikes')">👎 ${it.dislikes}</button>
-      <a class="btn sm" style="text-decoration:none" href="${u}" download="${esc(it.name)}">⬇ 다운로드</a>
-      <button class="btn ghost sm" onclick="del('${id}')">🗑 삭제</button>
-    </div>
-    ${it.tags.length?`<div>${it.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
+    <div class="player">${media}</div><h1>${esc(it.title)}</h1><div id="dyn"></div>
+    ${(it.tags||[]).length?`<div>${it.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
     ${it.desc?`<div class="desc">${esc(it.desc)}</div>`:''}
-    <h3>댓글 ${it.comments.length}개</h3>
-    <div class="cmin"><input id="ci" placeholder="댓글 추가..." onkeydown="if(event.key==='Enter')addC('${id}')"><button class="btn" onclick="addC('${id}')">등록</button></div>
-    ${it.comments.slice().reverse().map(c=>`<div class="cm"><div class="av">${esc(c.a[0]||'?').toUpperCase()}</div><div><b style="font-size:13px">${esc(c.a)}</b> <span class="meta">${ago(c.t)}</span><div style="font-size:14px;white-space:pre-wrap">${esc(c.x)}</div></div></div>`).join('')}
-  </div><div><h3 style="margin-top:0">다음 영상</h3>${rel.map(r=>`<div class="rel" onclick="go('w-${r.id}')"><div class="th">${r.thumb?`<img src="${r.thumb}" alt="">`:ICON[r.kind]}</div><div><h4>${esc(r.title)}</h4><div class="meta">${esc(r.author)}<br>조회 ${r.views}</div></div></div>`).join('')||'<div class="meta">다른 콘텐츠가 없어요.</div>'}</div></div>`;
+    <h3 id="cc">댓글</h3>
+    <div class="cmin"><input id="ci" maxlength="500" placeholder="댓글 추가..." onkeydown="if(event.key==='Enter')addC()"><button class="btn" onclick="addC()">등록</button></div>
+    <div id="cl"></div>
+  </div><div><h3 style="margin-top:0">다음 영상</h3>${rel.map(r=>`<div class="rel" data-go="${esc(r.id)}">${thumbHtml(r)}<div><h4>${esc(r.title)}</h4><div class="meta">${esc(r.author)}<br>조회 ${num(r.views)}</div></div></div>`).join('')||'<div class="meta">다른 콘텐츠가 없어요.</div>'}</div></div>`;
+  dynUpdate();
+  comms=[];cmUpdate();
+  if(db)cun=db.collection('videos/'+it.id+'/comments').onSnapshot(s=>{comms=s.docs.map(d=>d.data()).sort((a,b)=>num(b.t)-num(a.t));cmUpdate()},()=>{});
 }
-function react(id,k){const it=items.find(i=>i.id===id);it[k]++;save(it);const y=scrollY;watch(id);scrollTo(0,y)}
-function addC(id){const v=$('#ci').value.trim();if(!v)return;const it=items.find(i=>i.id===id);it.comments.push({a:lsGet('zt-nick')||'익명',x:v,t:Date.now()});save(it);it._v=1;const y=scrollY;watch(id);scrollTo(0,y)}
-function del(id){const it=items.find(i=>i.id===id);if(!it)return;if(!it._c){it._c=1;alert_('한 번 더 누르면 삭제됩니다.');return}items=items.filter(i=>i.id!==id);store('readwrite',s=>s.delete(id)).catch(()=>{});go('')}
-function alert_(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--g2);color:#fff;padding:10px 18px;border-radius:20px;z-index:30';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function dynUpdate(){
+  const it=cur(),el=$('#dyn');if(!it||!el)return;
+  el.innerHTML=`<div class="meta">조회수 ${num(it.views)}회 · ${ago(num(it.date))} · ${esc(it.author)} · ${fmtSize(num(it.size))}</div>
+  <div class="row"><button class="btn ghost sm" onclick="react('likes')">👍 ${num(it.likes)}</button><button class="btn ghost sm" onclick="react('dislikes')">👎 ${num(it.dislikes)}</button><button class="btn sm" onclick="download()">⬇ 다운로드</button>${admin||(uid&&it.uid===uid)?'<button class="btn ghost sm" onclick="del()">🗑 삭제</button>':''}</div>`;
+}
+function cmUpdate(){
+  const c=$('#cc'),l=$('#cl');if(!c||!l)return;
+  c.textContent='댓글 '+comms.length+'개';
+  l.innerHTML=comms.map(c=>`<div class="cm"><div class="av">${esc((c.a||'?')[0]).toUpperCase()}</div><div><b style="font-size:13px">${esc(c.a)}</b> <span class="meta">${ago(num(c.t))}</span><div style="font-size:14px;white-space:pre-wrap">${esc(c.x)}</div></div></div>`).join('');
+}
+async function react(k){
+  const it=cur();if(!it||!db)return;
+  if(lsGet('zt-r-'+it.id))return alert_('이미 반응했어요.');
+  lsSet('zt-r-'+it.id,k);
+  try{await doc(it.id).update({[k]:num(it[k])+1})}catch(e){alert_('저장하지 못했어요.')}
+}
+async function addC(){
+  const i=$('#ci'),v=i.value.trim();if(!v)return;
+  if(!db)return alert_('서버에 연결되어 있을 때만 댓글을 달 수 있어요.');
+  i.value='';
+  try{await db.collection('videos/'+cid+'/comments').add({a:lsGet('zt-nick')||'익명',x:v.slice(0,500),t:Date.now(),u:uid})}catch(e){i.value=v;alert_('댓글 권한이 없거나 저장에 실패했어요.')}
+}
+async function download(){
+  const it=cur();if(!it)return;
+  try{const b=await (await fetch(safe(it))).blob();if(dl)await dl.save({filename:it.name||'file',data:b});else window.open(safe(it),'_blank')}catch(e){alert_('다운로드하지 못했어요.')}
+}
+async function del(){
+  const it=cur();if(!it||!db)return;
+  if(!(admin||(uid&&it.uid===uid)))return alert_('내가 올린 콘텐츠만 삭제할 수 있어요.');
+  if(!del.c){del.c=1;setTimeout(()=>del.c=0,3000);return alert_('한 번 더 누르면 삭제됩니다.')}
+  del.c=0;
+  try{await doc(it.id).delete();if(assets&&it.aid)assets.delete(it.aid).catch(()=>{});go('')}catch(e){alert_('삭제하지 못했어요.')}
+}
+function alert_(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--g2);color:#fff;padding:10px 18px;border-radius:20px;z-index:30;max-width:90vw';document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 
-function openUp(){picked=null;$('#fn').textContent='영상 · 음악 · 이미지 · 모든 파일';['ti','de','tg'].forEach(i=>$('#'+i).value='');$('#au').value=lsGet('zt-nick');$('#pg').style.display='none';$('#mod').classList.add('on')}
+function openUp(){
+  if(!db||!assets)return alert_('서버에 연결되어 있을 때만 업로드할 수 있어요.');
+  picked=null;$('#fn').textContent='영상 · 음악 · 이미지 · 모든 파일';['ti','de','tg'].forEach(i=>$('#'+i).value='');$('#au').value=lsGet('zt-nick');$('#pg').style.display='none';$('#mod').classList.add('on');
+}
 function pick(f){if(!f)return;picked=f;$('#fn').textContent=f.name+' ('+fmtSize(f.size)+')';if(!$('#ti').value)$('#ti').value=f.name.replace(/\.[^.]+$/,'')}
 const dz=$('#drop');
 dz.onclick=()=>$('#file').click();
@@ -177,19 +239,31 @@ dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');pick(e.dataTransfer
 $('#mod').onclick=e=>{if(e.target.id==='mod')e.target.classList.remove('on')};
 $('#go').onclick=async()=>{
   if(!picked)return alert_('파일을 선택해 주세요.');
-  const b=$('#go');b.disabled=true;$('#pg').style.display='block';$('#pg div').style.width='40%';
-  const f=picked,k=kind(f.type||''),t=await makeThumb(f,k),nick=$('#au').value.trim()||'익명';
-  lsSet('zt-nick',nick);$('#pg div').style.width='80%';
-  const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:$('#ti').value.trim()||f.name,desc:$('#de').value.trim(),tags:$('#tg').value.split(',').map(s=>s.trim()).filter(Boolean),author:nick,kind:k,name:f.name,size:f.size,blob:f,thumb:t.thumb||'',dur:t.dur||0,views:0,likes:0,dislikes:0,comments:[],date:Date.now()};
-  items.unshift(it);await save(it);
-  $('#pg div').style.width='100%';b.disabled=false;$('#mod').classList.remove('on');cat='all';q='';$('#q').value='';go('w-'+it.id);
+  
+  const b=$('#go');b.disabled=true;$('#pg').style.display='block';$('#pg div').style.width='30%';
+  try{
+    const f=picked,k=kind(f.type||''),t=await makeThumb(f,k),nick=$('#au').value.trim()||'익명';
+    lsSet('zt-nick',nick);$('#pg div').style.width='55%';
+    const up=await assets.upload(f,{type:f.type||'application/octet-stream'});
+    $('#pg div').style.width='85%';
+    const ref=await db.collection('videos').add({title:$('#ti').value.trim().slice(0,100)||f.name,desc:$('#de').value.trim().slice(0,2000),tags:$('#tg').value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,10),author:nick,uid,kind:k,name:f.name,size:f.size,aid:up.id,url:up.url,thumb:t.thumb||'',dur:t.dur||0,views:0,likes:0,dislikes:0,date:Date.now()});
+    $('#mod').classList.remove('on');cat='all';q='';$('#q').value='';go('w-'+ref.id);
+  }catch(e){alert_('업로드 실패: '+(e&&e.message||'알 수 없는 오류'))}
+  b.disabled=false;
 };
 $('#th').onclick=()=>{const r=document.documentElement,d=matchMedia('(prefers-color-scheme:dark)').matches;const cur=r.dataset.theme||(d?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark'};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go('w-'+g.dataset.go)});
 addEventListener('hashchange',route);
 
+function onData(){const first=!ready;ready=true;if(first)return route();if(!cid)return home();if(!cur())return route();dynUpdate()}
 (async()=>{
-  try{db=await open();items=(await store('readonly',s=>s.getAll()))||[];items.forEach(i=>{i.tags=i.tags||[];i.comments=i.comments||[]})}catch(e){db=null}
   route();
+  [db,assets,dl]=await Promise.all([use('db'),use('assets'),use('downloads')]);
+  const u=await use('user');
+  if(u){try{uid=await u.id();admin=await u.canEdit()}catch(e){}}
+  if(!db){ready=true;return route()}
+  const t=setTimeout(()=>{if(!ready){ready=true;route()}},10000);
+  db.collection('videos').onSnapshot(s=>{clearTimeout(t);items=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));onData()},()=>{clearTimeout(t);if(!ready){ready=true;route()}});
 })();
 </script>
 </body>
