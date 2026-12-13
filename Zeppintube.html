@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#3f9a47">
 <meta property="og:site_name" content="Zeppintube"><meta property="og:type" content="website"><meta property="og:title" content="Zeppintube"><meta property="og:description" content="영상 · 음악 · 이미지 · 글을 함께 나누는 Zeppintube"><meta name="twitter:card" content="summary">
 <!-- 이 페이지 주소를 그대로 공유했을 때도 그림이 나오게 하려면 아래 줄의 서버 주소를 고치고 앞뒤의 주석 표시를 지워 주세요. (영상·채널 공유 링크는 서버가 알아서 만들어 줘요) -->
-<meta property="og:image" content="https://arrangement-latin-maritime-commonly.trycloudflare.com/logo.png">
+<!-- <meta property="og:image" content="https://내서버주소/logo.png"> -->
 <meta name="claude:search" content="Zeppintube는 유튜브처럼 영상, 음악, 이미지, 일반 파일을 올려 여러 사람이 함께 둘러보는 연두색 테마의 공유 커뮤니티 페이지입니다. 업로드, 글쓰기, 검색, 카테고리 필터, 재생목록, 계정 프로필, 서식 있는 텍스트와 수식, 좋아요와 댓글을 지원합니다. 유튜브 클론, 동영상 공유 사이트라고도 부를 수 있습니다.">
 <style>
 :root{--g:#5cb85c;--g2:#3f9a47;--gl:#e6f5e6;--bg:#fafdfa;--fg:#1c2a1d;--mu:#5e705f;--card:#fff;--bd:#d5e6d5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -71,7 +71,7 @@ input,textarea{font:inherit;color:var(--fg)}
 .drop.over{background:var(--g);color:#fff}
 .prog{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin-top:10px;display:none}
 .prog div{height:100%;width:0;background:var(--g)}
-@media(max-width:820px){nav{display:none}.watch{grid-template-columns:1fr}.logo span{display:none}}
+@media(max-width:820px){nav{display:flex;width:100%;position:static;align-self:auto;padding:6px 10px;overflow-x:auto;gap:4px;border-bottom:1px solid var(--bd);-webkit-overflow-scrolling:touch}nav a{display:block;flex:none;white-space:nowrap;padding:9px 12px;margin:0}.layout{display:block}.watch{grid-template-columns:1fr}.logo span{display:none}main{padding:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}header{gap:7px;padding:8px 10px}.btn{padding:8px 12px}.box{max-height:calc(100dvh - 24px);padding:16px}.player{min-height:160px}}
 img.av{object-fit:cover;background:var(--gl)}.av.sm{width:26px;height:26px;font-size:12px}.av.lg{width:88px;height:88px;font-size:34px}
 #acc{display:flex;align-items:center;gap:6px;padding:4px 10px}
 .tb{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
@@ -93,6 +93,7 @@ img.av{object-fit:cover;background:var(--gl)}.av.sm{width:26px;height:26px;font-
 .li{padding-left:1.1em;text-indent:-.9em}.pv{border:1px dashed var(--bd);border-radius:8px;padding:6px 10px;margin-top:6px;font-size:14px;background:var(--bg);overflow-wrap:anywhere}.cmin textarea{flex:1;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);resize:vertical;font:inherit;min-width:0}.cact{display:flex;gap:12px;margin-top:4px;font-size:12px}.cact a{cursor:pointer;color:var(--mu)}.cact a:hover{color:var(--g2)}.mail{border-bottom:1px solid var(--bd);padding:8px 0}.mail.un{background:var(--gl);padding:8px;border-radius:8px}#mbn{font-size:11px;background:#e53935;color:#fff;border-radius:8px;padding:0 5px;margin-left:3px}#mbn:empty{display:none}.tag[data-tag]{cursor:pointer}
 #off{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#c62828;color:#fff;text-align:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));font-weight:700;font-size:14px}#off[hidden]{display:none}
 .search{position:relative}
+.link-preview{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:10px 12px;border:1px solid var(--bd);border-left:4px solid var(--g);border-radius:9px;background:var(--card);text-decoration:none!important;overflow-wrap:anywhere}.link-preview b{color:var(--g2)}.link-preview span{font-size:12px;color:var(--mu)}.ratebar{display:flex;justify-content:flex-end;padding:6px 10px;background:#111}.ratebar label{color:#fff;font-size:13px;display:flex;align-items:center;gap:6px}.ratebar select{border:1px solid #777;border-radius:6px;background:#222;color:white;padding:5px}
 #qh{display:none;position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.15);z-index:20;overflow:hidden}
 .qi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;font-size:14px}.qi:hover{background:var(--gl)}.qi b{color:var(--mu);padding:0 4px}
 .f select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
@@ -218,6 +219,7 @@ function imgData(f,w,h,qu){return new Promise((ok,no)=>{const u=URL.createObject
 function rt(s,inl){
   const T=[],t=h=>'\u0001'+(T.push(h)-1)+'\u0001',A=u=>`<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">`;
   s=String(s==null?'':s).replace(/\$\$([\s\S]+?)\$\$|\$([^\s$](?:[^\n$]*?[^\s$])?)\$/g,(m,a,b)=>t(`<span class="mth" data-d="${a!=null?1:0}">${esc(a!=null?a:b)}</span>`));
+  if(!inl)s=s.replace(/(^|\n)(https?:\/\/[^\s\n]+)(?=\n|$)/g,(m,p,u)=>{let host=u;try{host=new URL(u).hostname}catch(e){}return p+t(`<a class="link-preview" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow"><b>🔗 ${esc(host)}</b><span>${esc(u)}</span></a>`)});
   s=esc(s).replace(/`([^`\n]+)`/g,(m,c)=>t('<code>'+c+'</code>'))
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,(m,a,u)=>inl?a:t(A(u)+a+'</a>'))
     .replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g,(m,p,u)=>p+(inl?u:t(A(u)+u+'</a>')));
@@ -320,11 +322,10 @@ function refresh(){setTitle();if(view==='watch'){dynUpdate();cmUpdate()}else ren
 function makeThumb(file,k){return new Promise(ok=>{
   if(k==='audio'){const a=new Audio(),u=URL.createObjectURL(file),d=o=>{URL.revokeObjectURL(u);ok(o||{})};a.preload='metadata';a.onloadedmetadata=()=>d({dur:isFinite(a.duration)?a.duration:0});a.onerror=()=>d();setTimeout(()=>d(),4000);a.src=u;return}
   if(k!=='video'&&k!=='image')return ok({});
-  const u=URL.createObjectURL(file),done=o=>{URL.revokeObjectURL(u);ok(o||{})},c=document.createElement('canvas');c.width=320;c.height=180;
+  const u=URL.createObjectURL(file),c=document.createElement('canvas');c.width=320;c.height=180;let v,finished=false;const done=o=>{if(finished)return;finished=true;clearTimeout(tm);if(v){v.pause();v.removeAttribute('src');v.load()}URL.revokeObjectURL(u);ok(o||{})};const tm=setTimeout(()=>done(),6000);
   const draw=(el,w,h,d)=>{try{const x=c.getContext('2d'),r=Math.max(320/w,180/h);x.drawImage(el,(320-w*r)/2,(180-h*r)/2,w*r,h*r);done({thumb:c.toDataURL('image/jpeg',.6),dur:d})}catch(e){done()}};
-  setTimeout(()=>done(),6000);
   if(k==='image'){const i=new Image();i.onload=()=>draw(i,i.width,i.height);i.onerror=()=>done();i.src=u}
-  else{const v=document.createElement('video');v.muted=true;v.preload='auto';v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>draw(v,v.videoWidth,v.videoHeight,v.duration);v.onerror=()=>done();v.src=u}
+  else{v=document.createElement('video');v.muted=true;v.preload='metadata';v.onloadedmetadata=()=>{if(v.duration>0)v.currentTime=Math.min(.5,v.duration/4)};v.onseeked=()=>draw(v,v.videoWidth,v.videoHeight,v.duration);v.onerror=()=>done();v.src=u}
 })}
 
 function go(h){history.pushState(null,'',h?'#'+h:location.pathname+location.search);route()}
@@ -357,7 +358,9 @@ function watch(){
   if(db&&!lsGet('zt-v-'+it.id)){lsSet('zt-v-'+it.id,1);learn(it,1);doc(it.id).update({views:num(it.views)+1}).catch(()=>{})}
   const u=safe(it),k=K(it),L=lists.find(x=>x.id===lid),th=thumbOf(it);
   if(db&&uid&&!NOH())mp({op:'view',vid:it.id},1);
-  const media=k==='post'?'':'<div class="player">'+(k==='video'?`<video src="${u}" controls autoplay playsinline></video>`:k==='audio'?`<div class="aud">${th?`<img src="${th}" alt="">`:'<div class="big">🎵</div>'}<audio src="${u}" controls autoplay></audio></div>`:k==='image'?`<img src="${u}" alt="">`:`<div class="filebox"><div style="font-size:64px">📁</div><p>${esc(it.name)}<br><small>${fmtSize(num(it.size))}</small></p></div>`)+'</div>';
+  const rates=[.125,.25,.5,.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4];
+  const speed=`<div class="ratebar"><label>재생 속도 <select class="play-rate">${rates.map(r=>`<option value="${r}" ${r===+(lsGet('zt-rate')||1)?'selected':''}>${r}배</option>`).join('')}</select></label></div>`;
+  const media=k==='post'?'':'<div class="player">'+(k==='video'?`<video src="${u}" controls playsinline preload="metadata"></video>`:k==='audio'?`<div class="aud">${th?`<img src="${th}" alt="">`:'<div class="big">🎵</div>'}<audio src="${u}" controls preload="metadata"></audio></div>`:k==='image'?`<img src="${u}" alt="">`:`<div class="filebox"><div style="font-size:64px">📁</div><p>${esc(it.name)}<br><small>${fmtSize(num(it.size))}</small></p></div>`)+'</div>'+((k==='video'||k==='audio')?speed:'');
   const rel=items.filter(i=>i.id!==it.id).sort((a,b)=>ALG()?score(b)+(b.kind===it.kind?1.5:0)-score(a)-(a.kind===it.kind?1.5:0):(b.kind===it.kind)-(a.kind===it.kind)||num(b.date)-num(a.date)).slice(0,8);
   const side=L?`<h3 style="margin-top:0">📃 ${esc(L.title)} <span class="meta">${L.items.indexOf(it.id)+1}/${L.items.length}</span></h3>`+L.items.map(i=>items.find(x=>x.id===i)).filter(Boolean).map(r=>relH(r,L.id,r.id===it.id)).join(''):'<h3 style="margin-top:0">다음 콘텐츠</h3>'+(rel.map(r=>relH(r)).join('')||'<div class="meta">다른 콘텐츠가 없어요.</div>');
   $('#main').innerHTML=`<div class="watch"><div>
@@ -371,10 +374,12 @@ function watch(){
   </div><div>${side}</div></div>`;
   if(k==='post'){pbody=it.body||'';const put=b=>{const e=$('#pb');if(e&&cid===it.id){pbody=b;e.innerHTML=rt(b);typeset(e)}};put(pbody);fetch(API+'/api/videos/'+encodeURIComponent(it.id)).then(r=>r.json()).then(d=>put(d.body||pbody)).catch(()=>{})}
   if(L){const m=$('.player video,.player audio');if(m)m.onended=()=>{const n=L.items[L.items.indexOf(it.id)+1];if(n)go('w-'+n+'@'+L.id)}}
+  {const m=$('.player video,.player audio');if(m)m.playbackRate=+(lsGet('zt-rate')||1)}
   typeset($('#main'));dynUpdate();pv('ci');cimg='';
   comms=[];cmUpdate();
   if(db)cun=db.collection('videos/'+it.id+'/comments').onSnapshot(s=>{comms=s.docs.map(d=>d.data()).sort((a,b)=>num(b.t)-num(a.t));cmUpdate()},()=>{});
 }
+document.addEventListener('change',e=>{if(!e.target.matches('.play-rate'))return;const rate=+e.target.value;if(!Number.isFinite(rate))return;lsSet('zt-rate',String(rate));document.querySelectorAll('.player video,.player audio').forEach(m=>{m.playbackRate=rate})});
 function dynUpdate(){
   const it=cur(),el=$('#dyn');if(!it||!el)return;const p=K(it)==='post',own=!!(uid&&it.uid===uid),mg=canMg(it);
   el.innerHTML=`<div class="row" style="gap:12px;margin:4px 0"><div class="row" data-cr="${esc(it.id)}" style="cursor:pointer;gap:8px">${avH(it.uid,it.author,'sm')}<b>${byl(it)}</b></div>${uid&&!own?subBtn(it.uid):''}</div>
