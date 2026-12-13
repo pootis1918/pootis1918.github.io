@@ -550,7 +550,7 @@ const cPin=i=>pinOp(((cur()||{}).pins||[]).includes(i)?'unpin':'pin',i);
 // 댓글 이미지 (1장)
 function imgFit(f,m,qu){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const r=Math.min(1,m/Math.max(i.width,i.height)),w=Math.max(1,Math.round(i.width*r)),hh=Math.max(1,Math.round(i.height*r)),c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(i,0,0,w,hh);URL.revokeObjectURL(u);let q=qu,d;do{d=c.toDataURL('image/jpeg',q);q-=.12}while(d.length>140000&&q>.2);d.length>148000?no(new Error('이미지가 너무 커요')):ok(d)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('이미지를 열 수 없어요'))};i.src=u})}
 async function cPick(inp){const f=inp.files[0];inp.value='';if(!f)return;try{
-  if(/^image\/(gif|webp)$/.test(f.type)||(f.type==='image/png'&&f.size<6e5)){if(f.size>1572864)throw new Error('GIF·WebP는 1.5MB 이하만 올릴 수 있어요.');cimg=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('파일을 읽을 수 없어요'));r.readAsDataURL(f)})}
+  if(/^image\/(gif|webp)$/.test(f.type)||(f.type==='image/png'&&f.size<6e5)){if(f.size>5242880)throw new Error('GIF·WebP는 5MB 이하만 올릴 수 있어요.');cimg=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('파일을 읽을 수 없어요'));r.readAsDataURL(f)})}
   else cimg=await imgFit(f,600,.8);
   $('#cip').innerHTML=`<div class="row"><img src="${cimg}" alt="" style="max-height:90px;border-radius:8px"><button class="btn ghost sm" type="button" onclick="cimg='';$('#cip').innerHTML=''">✕</button></div>`}catch(x){alert_(x.message)}}
 document.addEventListener('click',e=>{
