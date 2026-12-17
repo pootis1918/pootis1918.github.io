@@ -292,10 +292,12 @@ const num=v=>Number(v)||0;
 const fmtSize=n=>n>1e6?(n/1e6).toFixed(1)+'MB':Math.max(1,Math.round(n/1e3))+'KB';
 function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'방금 전';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';if(s<2592000)return Math.floor(s/86400)+'일 전';return new Date(t).toLocaleDateString('ko-KR')}
 const dur=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const safe=it=>/^(\/_blob\/|https:\/\/)/.test(it.url||'')?it.url:'';
+// 미디어 파일은 서버가 알려 준 주소의 '글자 앞부분(도메인)'이 아니라 지금 연결된 서버 주소(API)로 불러와요 → 터널 주소가 바뀌거나 PUBLIC_URL 이 틀려도 재생돼요
+const fixU=u=>{if(!u||/^data:/.test(u))return u;try{const x=new URL(u,location.href);if(API&&/^\/_(blob|thumb|tz|avatar|cimg)\//.test(x.pathname))return API+x.pathname+x.search}catch(e){}return u};
+const safe=it=>{const u=it.url||'';return /^(\/_blob\/|https:\/\/)/.test(u)?fixU(u):''};
 const cur=()=>items.find(i=>i.id===cid);
 const doc=id=>db.doc('videos/'+id);
-const thumbOf=it=>/^(data:image\/|https:\/\/|\/_(thumb|tz)\/)/.test(it.thumb||'')?it.thumb:'';
+const thumbOf=it=>{const t=it.thumb||'';return /^(data:image\/|https:\/\/|\/_(thumb|tz)\/)/.test(t)?fixU(t):''};
 const K=it=>ICON[it.kind]?it.kind:'file';
 
 const API=(window.ZT_API||'').replace(/\/$/,'');
@@ -1150,6 +1152,8 @@ async function diag(){
   let r;
   try{r=await fetch(a+'/api/info?_='+Date.now(),{cache:'no-store'});log(r.ok,'서버 응답: HTTP '+r.status+(r.ok?'':' — 터널은 살아 있는데 서버(node)가 꺼져 있거나 포트 번호가 달라요.'))}
   catch(e){log(false,'서버에는 닿지만 <b>브라우저가 응답을 막고 있어요 (CORS)</b>. 서버의 <b>ALLOW_ORIGIN</b> 이 <b>'+esc(location.origin)+'</b> 와 같아야 해요 (뒤에 / 나 페이지 이름 없이). 서버 창에도 같은 안내가 떠 있을 거예요.');return}
+  const mi=items.find(x=>x.url&&x.kind!=='post'&&x.kind!=='file');
+  if(mi){const mu=safe(mi);try{const r3=await fetch(mu,{headers:{range:'bytes=0-0'},cache:'no-store'});log(r3.ok||r3.status===206,'미디어 파일 확인 ('+esc(mu.replace(/^(https?:\/\/[^/]+).*/,'$1'))+'): HTTP '+r3.status+(r3.ok||r3.status===206?'':' — 파일이 없거나 서버가 막고 있어요.'))}catch(e){log(false,'미디어 파일 주소에 닿지 못했어요: '+esc(mu))}}
   try{const r2=await fetch(a+'/api/videos?_='+Date.now(),{headers:{'x-uid':uid||'diag','x-sec':lsGet('zt-sec')||'diagdiagdiagdiag'},cache:'no-store'});log(r2.ok,'콘텐츠 목록: HTTP '+r2.status)}
   catch(e){log(false,'기본 요청은 되는데, 로그인 정보를 담은 요청이 막혀요. 서버를 이 업데이트 버전의 <b>server.cjs</b> 로 바꾸고 다시 시작했는지 확인해 주세요.');return}
   log(true,'모두 정상이에요. 그래도 목록이 안 나오면 이 화면을 Ctrl+F5 로 새로고침해 보세요.');
