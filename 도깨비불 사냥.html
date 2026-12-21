@@ -49,7 +49,7 @@ const say=t=>$('msg').textContent=t;
 const send=o=>conn&&conn.open&&conn.send(o);
 const hud=()=>$('top').textContent=on?'내 체력 '+hp+' · 상대 체력 '+foe:'';
 async function camera(){
- try{$('cam').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});await $('cam').play();return true}
+ try{$('cam').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});await $('cam').play();return true}
  catch(e){say('카메라를 켤 수 없어요 ('+e.name+'). 권한을 확인해 주세요.');return false}
 }
 function lobby(text){
@@ -82,16 +82,24 @@ function begin(){
  if(!me||!you||on)return;
  on=true;hp=foe=10;clearTimeout(busy);busy=0;am=G.map(x=>x.max);document.body.classList.add('playing');$('panel').hidden=true;$('fire').hidden=false;label();hud();
 }
+const dc=document.createElement('canvas'),dg=dc.getContext('2d');
 let box=[],seen=0,cur=0,busy=0,next=0,held=null,ac;
 const G=[{n:'권총',max:8,dmg:2,gap:350,re:1200,w:.7,f:420},{n:'연사총',max:30,dmg:1,gap:140,re:2200,w:.6,f:260,auto:true},{n:'저격총',max:3,dmg:5,gap:1200,re:2500,w:.35,f:130}];
 let am=G.map(x=>x.max);
 function aimed(w){
- const v=$('cam'),x=v.videoWidth/2,y=v.videoHeight/2;
- return Date.now()-seen<800&&box.some(([l,t,bw,bh])=>Math.abs(x-l-bw/2)<bw*w/2&&y>t&&y<t+bh);
+ const x=dc.width/2,y=dc.height/2;
+ return Date.now()-seen<700&&box.some(([l,t,bw,bh])=>Math.abs(x-l-bw/2)<bw*w/2&&y>t&&y<t+bh);
 }
 async function detect(){
- try{if($('cam').videoWidth){box=(await model.detect($('cam'),4,.5)).filter(p=>p.class=='person').map(p=>p.bbox);seen=Date.now();$('aim').classList.toggle('on',aimed(G[cur].w))}}catch(e){}
- setTimeout(detect,80);
+ const t=Date.now();
+ try{const v=$('cam');if(v.videoWidth){
+  const h=Math.round(320*v.videoHeight/v.videoWidth);if(dc.height!=h||dc.width!=320){dc.width=320;dc.height=h}
+  dg.drawImage(v,0,0,320,h);
+  const found=(await model.detect(dc,6,.3)).filter(p=>p.class=='person').map(p=>p.bbox);
+  if(found.length){box=found;seen=Date.now()}
+  $('aim').classList.toggle('on',aimed(G[cur].w));
+ }}catch(e){}
+ setTimeout(detect,Math.max(200,(Date.now()-t)*2));
 }
 function label(){$('swap').textContent=G[cur].n;$('fire').textContent=busy?'장전 중':'발사 '+am[cur]}
 function sound(f){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+.15);v.gain.setValueAtTime(.25,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}
