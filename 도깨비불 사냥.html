@@ -18,6 +18,11 @@ button{background:#d94a38;color:#fff}
 input{width:130px}
 #fire{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:100px;height:100px;border-radius:50%;touch-action:none}
 #flash{position:fixed;inset:0;background:#d94a38;opacity:0;pointer-events:none;transition:opacity .3s}
+#aim.on{border-color:#d94a38;border-width:5px}
+#gun{position:fixed;left:50%;bottom:-10px;width:230px;margin-left:-70px;pointer-events:none;transition:transform .08s;display:none}
+#gun.kick{transform:translateY(26px) rotate(-7deg)}
+#guns{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:8px}
+.playing #gun{display:block}.playing #guns{display:flex}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -27,15 +32,19 @@ input{width:130px}
 <div id="aim"></div>
 <div id="top"></div>
 <div id="panel">
-<p id="msg">친구와 각자 다른 선명한 색(형광 분홍, 초록 등)의 종이를 가슴에 붙이세요. 장애물 없는 실내에서 플레이하세요.</p>
+<p id="msg">상대의 몸을 조준해 쏘는 2인 대전이에요. 두 사람 외에는 화면에 잡히지 않게 하세요. 장애물 없는 실내에서 플레이하세요.</p>
 <button id="host">방 만들기</button><input id="code" inputmode="numeric" maxlength="4" placeholder="코드 4자리"><button id="join">참가</button>
-<button id="reg" hidden>상대 색 등록</button><button id="ready" hidden>준비 완료</button>
+<button id="ready" hidden>준비 완료</button>
 </div>
+<svg id="gun" viewBox="0 0 200 170" aria-hidden="true"><path id="barrel" fill="#8b94a7" d="M40 20h34l60 70-30 22z"/><path fill="#2b3550" d="M90 75l55-10 45 105h-75l-8-45z"/><path id="glow" fill="#63e6e0" d="M46 22h20l52 60-8 6z"/><circle id="muzzle" cx="52" cy="18" r="26" fill="#ffd45a" opacity="0"/></svg>
+<div id="guns"><button id="swap">권총</button><button id="load">재장전</button></div>
 <button id="fire" hidden>발사</button>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),PRE='dkb-pvp-';
-let peer,conn,hue=null,me=false,you=false,on=false,hp=5,foe=5,ammo=8,safe=0;
+let peer,conn,model=null,me=false,you=false,on=false,hp=10,foe=10;
 const say=t=>$('msg').textContent=t;
 const send=o=>conn&&conn.open&&conn.send(o);
 const hud=()=>$('top').textContent=on?'내 체력 '+hp+' · 상대 체력 '+foe:'';
@@ -45,63 +54,67 @@ async function camera(){
 }
 function lobby(text){
  on=false;me=you=false;say(text);$('panel').hidden=false;$('fire').hidden=true;
- $('reg').hidden=false;$('ready').hidden=hue===null;hud();
+ $('ready').hidden=!model;document.body.classList.remove('playing');hud();
 }
 function wire(c){
  conn=c;
- c.on('open',()=>{$('host').hidden=$('join').hidden=$('code').hidden=true;lobby('연결됐어요. 원 안에 상대의 색종이를 가득 채우고 ‘상대 색 등록’을 누르세요.')});
+ c.on('open',()=>{$('host').hidden=$('join').hidden=$('code').hidden=true;lobby('연결됐어요. ‘준비 완료’를 누르세요.')});
  c.on('data',d=>{
   if(d.t=='ready'){you=true;begin()}
-  if(d.t=='hit'&&on&&Date.now()>safe){safe=Date.now()+600;hp--;$('flash').style.opacity=.7;setTimeout(()=>$('flash').style.opacity=0,200);navigator.vibrate&&navigator.vibrate(200);send({t:'hp',hp});hud();if(hp<=0)lobby('졌어요. ‘준비 완료’를 누르면 다시 해요.')}
+  if(d.t=='hit'&&on){hp=Math.max(0,hp-d.dmg);$('flash').style.opacity=.7;setTimeout(()=>$('flash').style.opacity=0,200);navigator.vibrate&&navigator.vibrate(200);send({t:'hp',hp});hud();if(hp<=0)lobby('졌어요. ‘준비 완료’를 누르면 다시 해요.')}
   if(d.t=='hp'&&on){foe=d.hp;hud();$('aim').classList.add('hit');setTimeout(()=>$('aim').classList.remove('hit'),200);if(foe<=0)lobby('이겼어요! ‘준비 완료’를 누르면 다시 해요.')}
  });
- c.on('close',()=>{on=false;say('연결이 끊겼어요. 새로고침해서 다시 연결해 주세요.');$('panel').hidden=false;$('fire').hidden=true});
+ c.on('close',()=>{on=false;document.body.classList.remove('playing');say('연결이 끊겼어요. 새로고침해서 다시 연결해 주세요.');$('panel').hidden=false;$('fire').hidden=true});
 }
 async function connect(isHost){
  if(!window.Peer)return say('연결 도구를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.');
  const code=isHost?String(1000+Math.floor(Math.random()*9000)):$('code').value.trim();
  if(!/^\d{4}$/.test(code))return say('코드 4자리를 입력해 주세요.');
  if(!await camera())return;
+ if(!model){say('사람 감지 모델을 불러오는 중…');try{model=await cocoSsd.load({base:'lite_mobilenet_v2'});detect()}catch(e){return say('감지 모델을 불러오지 못했어요. 새로고침해 주세요.')}}
  if(peer)peer.destroy();
  peer=isHost?new Peer(PRE+code):new Peer();
  peer.on('error',e=>say('연결 실패 ('+e.type+'). 다시 시도해 주세요.'));
  peer.on('open',()=>{if(isHost){say('방 코드: '+code+' · 친구를 기다리는 중');peer.on('connection',c=>{if(conn&&conn.open)c.on('open',()=>c.close());else wire(c)})}else{say('접속 중…');wire(peer.connect(PRE+code,{reliable:true}))}});
 }
-const cv=document.createElement('canvas');cv.width=cv.height=12;
-const g=cv.getContext('2d',{willReadFrequently:true});
-function pixels(){
- const v=$('cam'),s=Math.min(v.videoWidth,v.videoHeight)*.06;
- if(!s)return[];
- g.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,12,12);
- const d=g.getImageData(0,0,12,12).data,out=[];
- for(let i=0;i<d.length;i+=4){
-  const r=d[i],gr=d[i+1],b=d[i+2],max=Math.max(r,gr,b),c=max-Math.min(r,gr,b);
-  if(max<60||c/max<.4){out.push(null);continue}
-  const h=max==r?(gr-b)/c:max==gr?(b-r)/c+2:(r-gr)/c+4;
-  out.push((h*60+360)%360);
- }
- return out;
-}
-$('reg').onclick=()=>{
- const p=pixels(),h=p.filter(x=>x!==null),k=Math.PI/180;
- if(h.length<90)return say('색이 잘 안 보여요. 밝은 곳에서 색종이를 원 안에 가득 채워 주세요.');
- hue=(Math.atan2(h.reduce((a,x)=>a+Math.sin(x*k),0),h.reduce((a,x)=>a+Math.cos(x*k),0))/k+360)%360;
- say('색을 등록했어요. 자리를 잡고 ‘준비 완료’를 누르세요.');$('ready').hidden=false;
-};
 $('ready').onclick=()=>{me=true;send({t:'ready'});say('상대를 기다리는 중…');begin()};
 function begin(){
  if(!me||!you||on)return;
- on=true;hp=foe=5;ammo=8;safe=0;$('panel').hidden=true;$('fire').hidden=false;$('fire').textContent='발사 8';hud();
+ on=true;hp=foe=10;clearTimeout(busy);busy=0;am=G.map(x=>x.max);document.body.classList.add('playing');$('panel').hidden=true;$('fire').hidden=false;label();hud();
 }
-let wait=0;
-$('fire').onpointerdown=()=>{
- if(!on||!ammo||Date.now()<wait)return;
- wait=Date.now()+350;ammo--;
- const n=pixels().filter(h=>h!==null&&Math.abs((h-hue+540)%360-180)<18).length;
- if(n>=36)send({t:'hit'});
- $('fire').textContent=ammo?'발사 '+ammo:'충전 중';
- if(!ammo)setTimeout(()=>{ammo=8;$('fire').textContent='발사 8'},1500);
-};
+let box=[],seen=0,cur=0,busy=0,next=0,held=null,ac;
+const G=[{n:'권총',max:8,dmg:2,gap:350,re:1200,w:.7,f:420},{n:'연사총',max:30,dmg:1,gap:140,re:2200,w:.6,f:260,auto:true},{n:'저격총',max:3,dmg:5,gap:1200,re:2500,w:.35,f:130}];
+let am=G.map(x=>x.max);
+function aimed(w){
+ const v=$('cam'),x=v.videoWidth/2,y=v.videoHeight/2;
+ return Date.now()-seen<800&&box.some(([l,t,bw,bh])=>Math.abs(x-l-bw/2)<bw*w/2&&y>t&&y<t+bh);
+}
+async function detect(){
+ try{if($('cam').videoWidth){box=(await model.detect($('cam'),4,.5)).filter(p=>p.class=='person').map(p=>p.bbox);seen=Date.now();$('aim').classList.toggle('on',aimed(G[cur].w))}}catch(e){}
+ setTimeout(detect,80);
+}
+function label(){$('swap').textContent=G[cur].n;$('fire').textContent=busy?'장전 중':'발사 '+am[cur]}
+function sound(f){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+.15);v.gain.setValueAtTime(.25,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}
+function reload(){
+ const i=cur;if(busy||am[i]==G[i].max)return;
+ busy=setTimeout(()=>{busy=0;am[i]=G[i].max;label()},G[i].re);label();
+}
+function shoot(){
+ const w=G[cur];
+ if(!on||busy||Date.now()<next)return;
+ if(!am[cur])return reload();
+ next=Date.now()+w.gap;am[cur]--;sound(w.f);navigator.vibrate&&navigator.vibrate(30);
+ $('gun').classList.add('kick');$('muzzle').setAttribute('opacity',1);
+ setTimeout(()=>{$('gun').classList.remove('kick');$('muzzle').setAttribute('opacity',0)},80);
+ if(aimed(w.w))send({t:'hit',dmg:w.dmg});
+ label();if(!am[cur])reload();
+}
+const stop=()=>{clearInterval(held);held=null};
+$('fire').onpointerdown=()=>{stop();shoot();if(G[cur].auto)held=setInterval(shoot,G[cur].gap+5)};
+['pointerup','pointercancel','pointerleave'].forEach(n=>$('fire').addEventListener(n,stop));
+$('swap').onclick=()=>{stop();clearTimeout(busy);busy=0;cur=(cur+1)%3;$('glow').setAttribute('fill',['#63e6e0','#f2b84b','#d94a38'][cur]);label()};
+$('load').onclick=reload;
+addEventListener('pointerdown',()=>{ac=ac||new AudioContext();ac.resume()});
 $('host').onclick=()=>connect(true);
 $('join').onclick=()=>connect(false);
 </script>
