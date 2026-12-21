@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>도깨비불 사냥</title>
+<meta name="claude:search" content="휴대폰 카메라나 화면 드래그로 조준해 떠다니는 도깨비불을 잡는 AR 방식의 1인용 사격 게임. 밤하늘색 바탕에 푸른 불꽃이 나타나며 웨이브가 진행된다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--night:#14213d;--paper:#f3ead7;--fire:#63e6e0;--seal:#d94a38;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--night)}
+body{font-family:'Gowun Dodum',sans-serif;color:var(--paper);user-select:none;-webkit-user-select:none}
+video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+canvas{touch-action:none}
+#hud{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;text-shadow:0 1px 4px #000;pointer-events:none;font-size:18px}
+button{font:20px 'Gowun Batang',serif;border:0;background:var(--seal);color:#fff;padding:14px 28px;border-radius:6px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--fire)}
+#fire{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;padding:0;touch-action:none}
+#menu{position:fixed;inset:0;background:#14213df2;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;padding:32px;max-width:520px;margin:auto;overflow:auto}
+h1{font:700 52px/1.15 'Gowun Batang',serif}
+p{line-height:1.7}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+<div id="hud" hidden><span id="hp"></span><span id="wave"></span><span id="score"></span></div>
+<button id="fire" hidden>발사</button>
+<div id="camerr" role="status" style="position:fixed;left:16px;right:130px;bottom:24px;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none"></div>
+<div id="menu">
+<h1 id="title">도깨비불<br>사냥</h1>
+<p id="msg">방 안에 숨은 도깨비불을 조준해 잡으세요. 폰을 돌리거나 화면을 끌어 조준합니다. 불이 코앞까지 오면 체력이 줄어요.</p>
+<p>주변에 걸려 넘어질 물건이 없는 실내에서 플레이하세요.</p>
+<button id="start">사냥 시작</button>
+</div>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+let W,H,F,on=false,yaw=0,pitch=0,sy=0,sp=0,dx=0,dy=0,hasCam=false;
+let foes=[],sparks=[],hp,score,wave,ammo,reload=0,flash=0,hurt=0,last=0,ac,best=0;
+try{best=+localStorage.getItem('dkb-best')||0}catch(e){}
+function size(){const r=devicePixelRatio||1;W=innerWidth;H=cv.clientHeight||innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);F=Math.max(W,H)*.8}
+addEventListener('resize',size);size();
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+addEventListener('deviceorientation',e=>{
+ if(e.beta==null)return;
+ const k=Math.PI/180,a=e.alpha*k,b=e.beta*k,c=e.gamma*k;
+ const x=-Math.sin(c),y=Math.cos(c)*Math.sin(b),z=-Math.cos(c)*Math.cos(b);
+ const X=x*Math.cos(a)-y*Math.sin(a),Y=x*Math.sin(a)+y*Math.cos(a);
+ sy=Math.atan2(X,Y);sp=Math.asin(Math.max(-1,Math.min(1,z)));
+});
+let drag=null;
+cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;const mx=e.clientX-drag.x,my=e.clientY-drag.y;dx-=mx/F;dy+=my/F;drag.m+=Math.abs(mx)+Math.abs(my);drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointerup=()=>{if(drag&&drag.m<8)shoot();drag=null};
+cv.onpointercancel=()=>drag=null;
+$('fire').onpointerdown=shoot;
+addEventListener('keydown',e=>{if(!on)return;const s=.08;if(e.key==' '){e.preventDefault();shoot()}if(e.key=='ArrowLeft')dx-=s;if(e.key=='ArrowRight')dx+=s;if(e.key=='ArrowUp')dy+=s;if(e.key=='ArrowDown')dy-=s});
+function beep(f,d,t='sine'){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type=t;o.frequency.value=f;v.gain.setValueAtTime(.15,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function screen(e){const x=wrap(e.yaw-yaw);return{d:x,x:W/2+x*F,y:H/2-(e.pitch-pitch)*F,r:F*.22/e.dist}}
+function spawn(){
+ wave++;const boss=wave%5==0;
+ for(let i=0;i<(boss?1:2+wave);i++)foes.push({yaw:yaw+(Math.random()-.5)*(wave==1?1.6:6),pitch:Math.max(-.4,Math.min(.6,pitch+(Math.random()-.5)*.8)),dist:3+Math.random()*2,hp:boss?8+wave:1,boss,t:Math.random()*9});
+}
+function shoot(){
+ if(!on||reload>0)return;
+ ammo--;flash=.12;beep(520,.12,'square');
+ const hit=foes.map(e=>({e,s:screen(e)})).filter(o=>Math.abs(o.s.d)<1.2&&Math.hypot(o.s.x-W/2,o.s.y-H/2)<o.s.r*(o.e.boss?2:1)+14).sort((a,b)=>a.e.dist-b.e.dist)[0];
+ if(hit){const e=hit.e;e.hp--;for(let i=0;i<10;i++)sparks.push({x:hit.s.x,y:hit.s.y,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,l:.5});
+  if(e.hp<=0){foes.splice(foes.indexOf(e),1);score+=e.boss?100:10;beep(880,.25)}}
+ if(ammo<=0)reload=1.2;
+}
+function flame(x,y,r,t,boss){
+ const col=boss?'217,74,56':'99,230,224';
+ const gr=g.createRadialGradient(x,y,0,x,y,r*1.8);gr.addColorStop(0,'rgba('+col+',.9)');gr.addColorStop(1,'rgba('+col+',0)');
+ g.fillStyle=gr;g.beginPath();g.arc(x,y,r*1.8,0,7);g.fill();
+ g.fillStyle='rgb('+col+')';g.beginPath();g.moveTo(x+Math.sin(t*7)*r*.4,y-r*1.5);g.quadraticCurveTo(x+r*1.2,y,x,y+r*.8);g.quadraticCurveTo(x-r*1.2,y,x+Math.sin(t*7)*r*.4,y-r*1.5);g.fill();
+ g.fillStyle='#14213d';for(const s of[-1,1]){g.beginPath();g.arc(x+s*r*.3,y,r*.13,0,7);g.fill()}
+}
+function loop(now){
+ const d=Math.min(.05,(now-last)/1000);last=now;
+ yaw=sy+dx;pitch=Math.max(-1.3,Math.min(1.3,sp+dy));
+ g.clearRect(0,0,W,H);
+ if(!hasCam){g.strokeStyle='#f3ead726';g.beginPath();for(let i=0;i<24;i++){const x=W/2+wrap(i*Math.PI/12-yaw)*F;g.moveTo(x,0);g.lineTo(x,H)}const h=H/2+pitch*F;g.moveTo(0,h);g.lineTo(W,h);g.stroke()}
+ if(on){
+  if(reload>0){reload-=d;if(reload<=0)ammo=8}
+  for(const e of foes){e.t+=d;e.yaw+=Math.sin(e.t*1.7)*d*.25;e.pitch+=Math.cos(e.t*2.3)*d*.12;e.dist-=d*(.18+wave*.02)*(e.boss?.6:1)}
+  for(const e of foes.filter(e=>e.dist<=.7)){foes.splice(foes.indexOf(e),1);hp-=e.boss?3:1;hurt=.4;beep(110,.4,'sawtooth');navigator.vibrate&&navigator.vibrate(150)}
+  if(hp<=0)end();else if(!foes.length)spawn();
+ }
+ let near=null;
+ for(const e of[...foes].sort((a,b)=>b.dist-a.dist)){const s=screen(e);if(Math.abs(s.d)<1.2)flame(s.x,s.y,s.r,e.t,e.boss);if(!near||e.dist<near.dist)near=e}
+ if(on&&near){const s=screen(near);if(s.x<0||s.x>W||s.y<0||s.y>H){const a=Math.atan2(s.y-H/2,s.d*F),m=Math.min(W,H)*.4;g.save();g.translate(W/2+Math.cos(a)*m,H/2+Math.sin(a)*m);g.rotate(a);g.fillStyle='#d94a38';g.beginPath();g.moveTo(18,0);g.lineTo(-10,-13);g.lineTo(-10,13);g.fill();g.restore()}}
+ for(const p of sparks){p.l-=d;p.x+=p.vx*d;p.y+=p.vy*d;g.fillStyle='#f3ead7';g.fillRect(p.x,p.y,4,4)}
+ sparks=sparks.filter(p=>p.l>0);
+ if(on){
+  g.strokeStyle=flash>0?'#63e6e0':'#f3ead7';g.lineWidth=2;g.beginPath();g.arc(W/2,H/2,flash>0?26:16,0,7);g.moveTo(W/2-4,H/2);g.lineTo(W/2+4,H/2);g.stroke();g.lineWidth=1;
+  $('hp').textContent='체력 '+'●'.repeat(Math.max(0,hp));$('wave').textContent=wave+'번째 밤';$('score').textContent=score+'점';
+  $('fire').textContent=reload>0?'충전 중':'발사 '+ammo;
+ }
+ flash-=d;hurt-=d;if(hurt>0){g.fillStyle='rgba(217,74,56,'+hurt+')';g.fillRect(0,0,W,H)}
+ requestAnimationFrame(loop);
+}
+function end(){
+ on=false;foes=[];best=Math.max(best,score);try{localStorage.setItem('dkb-best',best)}catch(e){}
+ $('title').textContent=score+'점';$('msg').textContent=wave+'번째 밤까지 버텼어요. 최고 기록은 '+best+'점입니다.';$('start').textContent='다시 사냥';
+ $('menu').hidden=false;$('hud').hidden=$('fire').hidden=true;
+}
+$('start').onclick=async()=>{
+ try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+ $('menu').hidden=true;$('hud').hidden=$('fire').hidden=false;
+ hp=5;score=0;wave=0;ammo=8;reload=0;foes=[];dx=dy=0;size();on=true;spawn();
+ if(!hasCam){try{$('cam').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});await $('cam').play();hasCam=true;$('camerr').textContent=''}catch(e){$('camerr').textContent='카메라를 켜지 못했어요 ('+e.name+'). '+(isSecureContext?'브라우저의 카메라 권한을 확인하거나 HTTPS 주소에서 Chrome으로 열어 주세요.':'파일로 직접 열면 차단돼요. HTTPS 주소에서 열어 주세요.')}}
+};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
